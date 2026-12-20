@@ -77,8 +77,8 @@ glyph = {
     'doc': f'<path {S} d="M20 14h16l9 9v25a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2ZM25 31h14M25 39h14"/>',
 }
 names = {
-    'files': 'system-file-manager org.kde.dolphin dolphin', 'terminal': 'utilities-terminal org.kde.konsole konsole kitty foot Alacritty', 'store': 'plasmadiscover org.kde.discover system-software-install com.system76.CosmicStore io.github.rustyardorg.rustyard',
-    'settings': 'preferences-system systemsettings org.kde.systemsettings', 'globe': 'internet-web-browser web-browser firefox org.mozilla.firefox', 'camera': 'camera-photo org.kde.plasma.camera camera accessories-camera',
+    'files': 'system-file-manager org.kde.dolphin dolphin', 'terminal': 'utilities-terminal org.kde.konsole konsole kitty foot Alacritty', 'store': 'aocstore plasmadiscover org.kde.discover system-software-install com.system76.CosmicStore io.github.rustyardorg.rustyard',
+    'settings': 'preferences-system uke-pengaturan systemsettings org.kde.systemsettings', 'globe': 'internet-web-browser web-browser firefox org.mozilla.firefox', 'camera': 'camera-photo org.kde.plasma.camera camera accessories-camera',
     'image': 'gwenview org.kde.gwenview multimedia-photo-viewer image-viewer', 'music': 'elisa org.kde.elisa multimedia-audio-player', 'video': 'multimedia-video-player org.kde.haruna dragonplayer mpv',
     'edit': 'accessories-text-editor kate kwrite org.kde.kate org.kde.kwrite', 'calc': 'accessories-calculator org.kde.kcalc kcalc org.kde.kalk', 'monitor': 'utilities-system-monitor org.kde.plasma-systemmonitor com.system76.CosmicMonitor',
     'phone': 'kdeconnect org.kde.kdeconnect.app', 'archive': 'ark org.kde.ark utilities-file-archiver', 'bluetooth': 'bluetooth blueman', 'battery': 'battery-app',
@@ -133,3 +133,99 @@ Rectangle {
 ''')
 put(L + 'contents/defaults', '[ksplashrc][KSplash]\nTheme=org.aocsyslabs.desktop\n')
 print('ok', sum(1 for p in out.rglob('*') if p.is_file()), 'files')
+
+# --- Window buttons: minimal title bars for KWin (Aurorae). Each style only differs in its three buttons.
+BARE = '<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{body}</svg>'
+def deco():
+    # nine slices; the title bar itself is the top slice, so it stretches without seams
+    c, m = '#211432', 12; w = 2 * m + 40; out_ = []
+    for state, fill in (('', c), ('-inactive', '#1B1226')):
+        y = 0 if not state else 120; q = f'decoration{state}-'
+        out_ += [f'<path id="{q}topleft" d="M0 {y+m}A{m} {m} 0 0 1 {m} {y}V{y+m}Z" fill="{fill}"/>', f'<path id="{q}topright" d="M{w-m} {y}A{m} {m} 0 0 1 {w} {y+m}H{w-m}Z" fill="{fill}"/>',
+                 f'<path id="{q}bottomleft" d="M0 {y+m+40}A{m} {m} 0 0 0 {m} {y+w}V{y+m+40}Z" fill="{fill}"/>', f'<path id="{q}bottomright" d="M{w-m} {y+w}A{m} {m} 0 0 0 {w} {y+m+40}H{w-m}Z" fill="{fill}"/>']
+        for i, x, yy, ww, hh in (('top', m, y, 40, m), ('bottom', m, y + m + 40, 40, m), ('left', 0, y + m, m, 40), ('right', w - m, y + m, m, 40), ('center', m, y + m, 40, 40)): out_.append(f'<rect id="{q}{i}" x="{x}" y="{yy}" width="{ww}" height="{hh}" fill="{fill}"/>')
+        out_.append(f'<rect id="decoration-maximized{state}-center" x="80" y="{y}" width="40" height="40" fill="{fill}"/>')
+    return BARE.format(w=130, h=200, body=''.join(out_))
+def buttons(draw):
+    """draw(color, hovered) -> shapes on a 36 x 36 field"""
+    look = (('active', '#ECE4F5', 0), ('inactive', '#7D6A99', 0), ('hover', '#FFFFFF', 1), ('pressed', '#FFFFFF', 2), ('deactivated', '#4A3D5C', 0))
+    return BARE.format(w=40 * len(look), h=36, body=''.join(f'<g id="{n}-center" transform="translate({40*k} 0)"><rect width="36" height="36" fill="#000" fill-opacity="0"/>{draw(c, s)}</g>' for k, (n, c, s) in enumerate(look)))
+def line_button(shape, tint='#AE3DFB'): return lambda c, s: (f'<circle cx="18" cy="18" r="15" fill="{tint}" fill-opacity="{.35 if s == 1 else .7}"/>' if s else '') + f'<path d="{shape}" fill="none" stroke="{c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+def dot_button(tint, shape): return lambda c, s: f'<circle cx="18" cy="18" r="{8.5 if s else 7}" fill="{tint if c not in ("#7D6A99", "#4A3D5C") else "#4A3D5C"}"/>' + (f'<path d="{shape}" fill="none" stroke="#18121E" stroke-width="1.5" stroke-linecap="round" transform="translate(9 9) scale(.5)"/>' if s else '')
+CLOSE, MAX, MIN, BACK = 'M13 13l10 10M23 13L13 23', 'M13 13h10v10H13Z', 'M12.5 18h11', 'M15.500 15.500V12.500h8v8h-3M12.500 15.500h8v8h-8Z'
+styles = {
+    'AocGaris': ('Aocsyslabs garis tipis', {'close': line_button(CLOSE, '#FF6B8B'), 'maximize': line_button(MAX), 'restore': line_button(BACK), 'minimize': line_button(MIN)}),
+    'AocTitik': ('Aocsyslabs titik warna', {'close': dot_button('#FF6B8B', CLOSE), 'maximize': dot_button('#62E6A8', MAX), 'restore': dot_button('#62E6A8', BACK), 'minimize': dot_button('#FFCB6B', MIN)}),
+    'AocUngu': ('Aocsyslabs titik ungu', {'close': dot_button('#C264F4', CLOSE), 'maximize': dot_button('#8E3CE0', MAX), 'restore': dot_button('#8E3CE0', BACK), 'minimize': dot_button('#5B2A99', MIN)}),
+}
+for key, (title, parts) in styles.items():
+    D = f'aurorae/themes/{key}/'
+    put(D + 'metadata.json', json.dumps({'KPlugin': {'Id': key, 'Name': title, 'License': 'MIT', 'Version': '1.0'}}, indent=2))
+    put(D + 'metadata.desktop', f'[Desktop Entry]\nName={title}\nX-KDE-PluginInfo-Name={key}\nX-KDE-PluginInfo-License=MIT\n')
+    put(D + key + 'rc', '''[General]
+ActiveTextColor=236,228,245,255
+InactiveTextColor=125,106,153,255
+UseTextShadow=false
+TitleAlignment=Center
+TitleVerticalAlignment=Center
+Animation=120
+[Layout]
+BorderLeft=0
+BorderRight=0
+BorderBottom=0
+TitleEdgeTop=3
+TitleEdgeBottom=3
+TitleEdgeLeft=10
+TitleEdgeRight=10
+TitleBorderLeft=8
+TitleBorderRight=8
+TitleHeight=36
+ButtonWidth=36
+ButtonHeight=36
+ButtonSpacing=4
+ButtonMarginTop=0
+ExplicitButtonSpacer=10
+PaddingLeft=0
+PaddingRight=0
+PaddingTop=0
+PaddingBottom=0
+''')
+    put(D + 'decoration.svg', deco())
+    for n, d in parts.items(): put(D + n + '.svg', buttons(d))
+
+# --- Blur behind all programs, or only the chosen ones. KWin blurs what is transparent, so the window is made so as well.
+E = 'kwin/effects/aocblur/'
+put(E + 'metadata.json', json.dumps({'KPackageStructure': 'KWin/Effect', 'KPlugin': {'Id': 'aocblur', 'Name': 'Blur Aocsyslabs', 'Description': 'Blur di belakang semua aplikasi atau yang dipilih', 'Category': 'Appearance', 'EnabledByDefault': False, 'License': 'MIT', 'Version': '1.0'}, 'X-KDE-ConfigModule': '', 'X-Plasma-API': 'javascript', 'X-Plasma-MainScript': 'code/main.js'}, indent=2))
+put(E + 'contents/config/main.xml', '''<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="">
+<entry name="Mode" type="String"><default>off</default></entry><entry name="Apps" type="String"><default></default></entry><entry name="Opacity" type="Int"><default>85</default></entry>
+</group></kcfg>
+''')
+put(E + 'contents/code/main.js', '''"use strict";
+// Mode: off | some | all. Apps: window classes separated by commas.
+var mode, apps, level;
+function read() {
+    mode = String(effect.readConfig("Mode", "off")); level = Math.max(40, Math.min(100, Number(effect.readConfig("Opacity", 85)))) / 100;
+    apps = String(effect.readConfig("Apps", "")).toLowerCase().split(",").filter(function (a) { return a.length > 0; });
+}
+function wanted(w) {
+    if (mode === "off" || !w || w.deleted || !(w.normalWindow || w.dialog) || w.fullScreen) return false;
+    return mode === "all" || String(w.windowClass).toLowerCase().split(" ").some(function (c) { return apps.indexOf(c) >= 0; });
+}
+function clear(w) {
+    if (!w || !w.aocblur) return;
+    w.setData(Effect.WindowForceBlurRole, null); cancel(w.aocblur); delete w.aocblur;
+}
+function update(w) {
+    if (!wanted(w)) { clear(w); return; }
+    if (w.aocblur) return;
+    w.setData(Effect.WindowForceBlurRole, true);
+    w.aocblur = set({ window: w, duration: 1, animations: [{ type: Effect.Opacity, from: level, to: level }] });
+}
+function watch(w) { update(w); if (w.windowFullScreenChanged) w.windowFullScreenChanged.connect(function () { update(w); }); }
+read();
+effects.stackingOrder.forEach(watch);
+effects.windowAdded.connect(watch);
+effect.configChanged.connect(function () { effects.stackingOrder.forEach(clear); read(); effects.stackingOrder.forEach(update); });
+''')
+print('ok', sum(1 for p in out.rglob('*') if p.is_file()), 'files with window buttons and blur')

@@ -29,7 +29,7 @@ Waktu buka dan RAM diukur dua kali per aplikasi, yang dicatat kali kedua.
 
 | | KDE | Rust | Dipakai |
 |---|---|---|---|
-| Toko | 1,36 dtk, 197 MB | 0,30 dtk, 97 MB | COSMIC Store |
+| Toko | 1,36 dtk, 197 MB | 0,06 dtk, 62 MB (diukur di layar virtual) | AocStore |
 | Pemantau sistem | 1,04 dtk, 142 MB | 0,31 dtk, 76 MB | COSMIC Monitor |
 | Terminal | 0,28 dtk, 78 MB | 0,12 dtk, 49 MB | Alacritty |
 | Pengaturan | 1,30 dtk, 167 MB | 0,08 dtk, 44 MB | [uke-pengaturan](../pengaturan), halaman lain tetap membuka Pengaturan KDE |

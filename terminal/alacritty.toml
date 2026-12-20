@@ -6,6 +6,7 @@ shell = "/usr/bin/fish"
 padding = { x = 16, y = 12 }
 dimensions = { columns = 104, lines = 30 }
 dynamic_padding = true
+blur = true # only visible once blur is switched on in Pengaturan > Jendela
 
 [font]
 size = 12

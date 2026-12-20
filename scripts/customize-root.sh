@@ -78,11 +78,10 @@ install -Dm644 "$kit/branding/logo.svg" "$root/usr/share/icons/hicolor/scalable/
 install -m644 "$kit"/branding/splash/*.png "$root/usr/share/plymouth/themes/senemos-uke/"
 
 # KDE theme and memory settings; each user applies the look once with uke-kde-rice, which the first KDE login runs.
-in_root dnf -y install papirus-icon-theme papirus-icon-theme-dark python3 cosmic-store cosmic-monitor alacritty clamav clamav-freshclam strace bubblewrap
-# The Rust store replaces Discover. Plain `dnf remove` would take Dolphin, Bluetooth and KDE Connect along.
+in_root dnf -y install papirus-icon-theme papirus-icon-theme-dark python3 cosmic-monitor xdg-dbus-proxy alacritty clamav clamav-freshclam strace bubblewrap
+# AocStore replaces Discover. Plain `dnf remove` would take Dolphin, Bluetooth and KDE Connect along.
 in_root bash -c 'd=$(rpm -qa "plasma-discover*"); [[ -z $d ]] || rpm -e --nodeps $d; sed -i "/^excludepkgs=/{/plasma-discover/!s/$/,plasma-discover*/}" /etc/dnf/dnf.conf'
 install -Dm755 "$kit/keamanan/uke-pindai" "$root/usr/local/bin/uke-pindai"
-install -Dm644 "$kit/keamanan/io.github.rustyardorg.rustyard.desktop" "$root/usr/local/share/applications/io.github.rustyardorg.rustyard.desktop"
 install -Dm644 "$kit/terminal/alacritty.toml" "$root/etc/alacritty/alacritty.toml"
 mkdir "$root/tmp/kt"; cp -r "$kit/kde" "$kit/branding" "$root/tmp/kt/"
 in_root python3 /tmp/kt/kde/buat-tema.py /tmp/kt/tema; in_root bash /tmp/kt/kde/pasang-tema.sh /tmp/kt/tema; rm -rf "$root/tmp/kt"
@@ -93,10 +92,12 @@ in_root dnf -y install cargo rust fish zoxide eza bat fzf mako
 for app in ringan pengaturan; do
     mkdir "$root/tmp/$app"; cp -r "$kit/$app"/{Cargo.toml,Cargo.lock,src} "$root/tmp/$app/"
     in_root env CARGO_HOME=/tmp/cargo cargo build --release --locked --manifest-path "/tmp/$app/Cargo.toml"
-    install -Dm755 "$root/tmp/$app/target/release/uke-$app" "$root/usr/local/bin/uke-$app"; rm -rf "$root/tmp/$app"
+    for b in uke-$app aocstore; do if [[ -e $root/tmp/$app/target/release/$b ]]; then install -Dm755 "$root/tmp/$app/target/release/$b" "$root/usr/local/bin/$b"; fi; done; rm -rf "$root/tmp/$app"
 done
 rm -rf "$root/tmp/cargo"; in_root dnf -y remove cargo rust
-install -Dm644 "$kit/pengaturan/uke-pengaturan.desktop" "$root/usr/local/share/applications/uke-pengaturan.desktop"
+install -Dm644 -t "$root/usr/local/share/applications" "$kit"/pengaturan/*.desktop
+install -Dm755 "$kit/hemat/uke-lega" "$root/usr/local/bin/uke-lega"
+install -Dm644 "$kit/hemat/uke-lega.service" "$root/etc/systemd/user/uke-lega.service"; in_root systemctl --global enable uke-lega.service
 install -Dm755 "$kit/hemat/uke-lonjakan" "$root/usr/local/bin/uke-lonjakan"
 mkdir "$root/tmp/hemat"; cp "$kit/hemat/pasang-batas.sh" "$root/tmp/hemat/"; in_root bash /tmp/hemat/pasang-batas.sh; rm -rf "$root/tmp/hemat"
 install -Dm755 "$kit/ringan/uke-hemat" "$root/usr/local/sbin/uke-hemat"

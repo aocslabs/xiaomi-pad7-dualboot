@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AocStore
+Comment=Aplikasi KDE & Fedora dan Rustyard, dengan pemindai
+Exec=aocstore
+Icon=aocstore
+Categories=System;PackageManager;
+StartupWMClass=aocstore

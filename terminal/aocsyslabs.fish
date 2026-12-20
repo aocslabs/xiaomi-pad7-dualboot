@@ -111,9 +111,10 @@ abbr -a gs 'git status'
 abbr -a pasang 'sudo dnf install'
 
 # `rustyard install` goes through the scanner; everything else is passed on
+test -d ~/.local/share/aocstore/bin; and fish_add_path -gP --move ~/.local/share/aocstore/bin   # Rustyard programs start in their cage
 if type -q rustyard; and type -q uke-pindai
     function rustyard --wraps rustyard
-        if contains -- "$argv[1]" install replace; uke-pindai pasang $argv[2..]
+        if contains -- "$argv[1]" install replace; uke-pindai pasang $argv[2..]; and aocstore rapikan
         else; command rustyard $argv; end
     end
 end

@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Rustyard
-Comment=Aplikasi buatan Rust, diperiksa sebelum dipasang
-Exec=alacritty -T "Rustyard dan pemindai" -e sh -c "uke-pindai buka; echo; read -rp 'Enter untuk menutup. ' x"
-Icon=io.github.rustyardorg.rustyard
-Categories=System;PackageManager;

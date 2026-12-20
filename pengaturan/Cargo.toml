@@ -3,11 +3,22 @@ name = "uke-pengaturan"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Fast everyday settings for the Xiaomi Pad 7 running Project Aocsyslabs"
+description = "Fast everyday settings and the AocStore app store for the Xiaomi Pad 7 running Project Aocsyslabs"
 
 [dependencies]
 eframe = { version = "0.31", default-features = false, features = ["glow", "wayland", "default_fonts"] }
 serde_json = "1"
+quick-xml = "0.36"
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[[bin]]
+name = "uke-pengaturan"
+path = "src/main.rs"
+
+[[bin]]
+name = "aocstore"
+path = "src/aocstore.rs"
 
 [profile.release]
 opt-level = 3

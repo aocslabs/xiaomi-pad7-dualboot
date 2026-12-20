@@ -7,15 +7,15 @@
 | Asal | tanpa checksum, butuh akses admin, celah serius yang diketahui | rilis kurang dari 7 hari, kurang dari 1.000 bintang, bukan paket resmi |
 | Isi | penambang kripto, pencuri login browser, setuid, bukan ARM64 | skrip `curl \| sh`, webhook Discord/Telegram, isi yang dipadatkan |
 | Virus | ClamAV menemukan sesuatu, atau gagal memeriksa | daftar virus lebih dari 3 hari |
-| Perilaku | membuka kunci SSH, data browser, atau dompet sandi | mencoba ke internet saat hanya ditanya versinya |
+| Perilaku | menyentuh data umpan (kunci SSH, data browser, dompet sandi palsu), menjalankan `curl`/`wget`/`ssh` diam-diam, mencoba ke internet saat hanya ditanya versi atau bantuannya | mencoba ke internet saat dijalankan biasa |
 
 Setelah dipasang, berkasnya dibandingkan lagi dengan yang diperiksa. Kalau berbeda, dihapus.
 
 ```bash
 uke-pindai pasang zellij      # periksa lalu pasang
 uke-pindai periksa zellij     # periksa saja
+uke-pindai perbarui zellij    # versi baru lewat pemeriksaan yang sama
 uke-pindai berkas unduhan.zip # berkas yang Anda unduh sendiri
-uke-pindai buka               # jendela Rustyard; pilihan Anda diperiksa saat jendela ditutup
 uke-pindai uji                # uji pemindainya sendiri
 ```
 

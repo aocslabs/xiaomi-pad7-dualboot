@@ -1,0 +1,13 @@
+[Unit]
+Description=Segarkan panel Plasma saat layar terkunci
+PartOf=plasma-workspace.target
+After=plasma-plasmashell.service
+
+[Service]
+# one quiet listener; uke-lega itself only runs after the screen was locked
+ExecStart=/bin/sh -c 'dbus-monitor --session --profile "type=signal,interface=org.freedesktop.ScreenSaver,member=ActiveChanged" | while read -r l; do case $l in *ActiveChanged*) setsid -f /usr/local/bin/uke-lega;; esac; done'
+Restart=on-failure
+MemoryMax=30M
+
+[Install]
+WantedBy=plasma-workspace.target

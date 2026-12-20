@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs when KDE locks the screen. Plasma keeps every menu that was ever opened; while nobody looks, start its panel fresh.
+# Programs, music and windows are not touched. Only the list of old notifications is lost.   log: ~/.cache/uke-lega.log
+set -u
+log() { echo "$(date '+%d/%m %H:%M:%S') $*" >> ~/.cache/uke-lega.log; }
+used() { awk '/^MemTotal/{t=$2} /^MemAvailable/{print int((t-$2)/1024)}' /proc/meminfo; }
+locked() { [[ $(busctl --user --json=short call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive 2> /dev/null) == *true* ]]; }
+exec 9> "${XDG_RUNTIME_DIR:?}/uke-lega.lock"; flock -n 9 || exit 0
+[[ ${1-} == --langsung ]] || sleep 15 # a quick unlock must not meet a missing panel
+locked || { log "tidak terkunci, dilewati"; exit 0; }
+p=$(pgrep -xu "$UID" plasmashell | head -1) || exit 0
+size=$(awk '/^Pss_Anon/{print int($2/1024)}' "/proc/$p/smaps_rollup")
+before=$(used)
+if (( size < 220 )); then log "panel $size MB, tidak perlu"; exit 0; fi
+systemctl --user restart plasma-plasmashell.service
+sleep 12
+log "panel $size MB dimulai ulang, RAM $before -> $(used) MB"

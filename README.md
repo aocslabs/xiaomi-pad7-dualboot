@@ -49,7 +49,7 @@
 | Waktu membuka | Bawaan KDE | Aocsyslabs |
 |---|---|---|
 | Pengaturan | 1,30 dtk | **0,08 dtk** |
-| Toko aplikasi | 1,36 dtk | **0,30 dtk** |
+| Toko aplikasi | 1,36 dtk | **0,06 dtk** |
 | Pemantau sistem | 1,04 dtk | **0,31 dtk** |
 | Terminal | 0,28 dtk | **0,12 dtk** |
 
@@ -131,7 +131,7 @@ Image tidak berisi browser. Pasang dari Discover setelah Linux menyala. Untuk me
 | `design/` | Desain semua layar, termasuk tiga installer |
 | [`ringan/`](ringan) | Panel desktop kecil dengan Rust, untuk RAM idle serendah mungkin |
 | [`terminal/`](terminal) | Fish dengan ghost text dan perbaikan salah ketik |
-| [`pengaturan/`](pengaturan) | Aplikasi Pengaturan dengan Rust, terbuka dalam 0,08 detik |
+| [`pengaturan/`](pengaturan) | AocStore dan aplikasi Pengaturan, keduanya dengan Rust |
 | [`hemat/`](hemat) | Batas untuk pekerjaan otomatis, dan pencatat lonjakan CPU/RAM |
 | [`keamanan/`](keamanan) | Pemindai yang memeriksa aplikasi Rustyard sebelum dipasang |
 | [`kde/`](kde) | Tema KDE ungu Aocsyslabs dan penghematan RAM |

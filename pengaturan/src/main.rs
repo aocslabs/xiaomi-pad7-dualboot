@@ -1,16 +1,9 @@
 //! Fast settings for everyday use. Anything not covered here is one search away: every KDE settings page is listed too.
 //! All work is done by the system's own tools (nmcli, bluetoothctl, wpctl, kscreen-doctor ...) on worker threads, so the window never waits.
-use eframe::egui::{self, Align, Color32, CornerRadius, FontData, FontFamily, FontId, Layout, Margin, RichText, Sense, Stroke, TextStyle, Ui, Vec2};
-use std::{io::Write, process::{Command, Stdio}, sync::{mpsc, Arc}, time::{Duration, Instant}};
+use eframe::egui::{self, Color32, FontId, Margin, RichText, Sense, Ui, Vec2};
+use std::{sync::mpsc, time::{Duration, Instant}};
+use uke_pengaturan::*;
 
-const BG: Color32 = Color32::from_rgb(24, 18, 30);
-const SIDE: Color32 = Color32::from_rgb(33, 20, 50);
-const CARD: Color32 = Color32::from_rgb(41, 28, 60);
-const TILE: Color32 = Color32::from_rgb(58, 28, 98);
-const ACC: Color32 = Color32::from_rgb(174, 61, 251);
-const FG: Color32 = Color32::from_rgb(236, 228, 245);
-const DIM: Color32 = Color32::from_rgb(166, 146, 190);
-const GOOD: Color32 = Color32::from_rgb(98, 230, 168);
 
 // --- reading the system; every parser takes text, so it can be tested without a tablet
 
@@ -67,63 +60,77 @@ fn meminfo(t: &str) -> (f32, f32) {
     (get("MemTotal:") - get("MemAvailable:"), get("MemTotal:"))
 }
 
-fn out(cmd: &str, args: &[&str]) -> String { Command::new(cmd).args(args).stderr(Stdio::null()).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default() }
-/// The last line of what a command said, as an error when it failed.
-fn attempt(cmd: &str, args: &[&str], input: Option<&str>) -> Result<(), String> {
-    let mut c = Command::new(cmd).args(args).env("LC_ALL", "C.UTF-8").stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("{cmd}: {e}"))?;
-    if let (Some(text), Some(mut i)) = (input, c.stdin.take()) { let _ = writeln!(i, "{text}"); }
-    let o = c.wait_with_output().map_err(|e| e.to_string())?;
-    if o.status.success() { return Ok(()) }
-    let all = String::from_utf8_lossy(&o.stderr).into_owned() + &String::from_utf8_lossy(&o.stdout);
-    Err(all.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("gagal tanpa keterangan").trim().to_string())
+// --- window buttons and blur, for KDE and for Hyprland
+
+#[derive(Clone, Default, Debug, PartialEq)]
+struct Blur { mode: String, opacity: u32, apps: Vec<String> }
+fn own(name: &str) -> std::path::PathBuf { std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config/aocsyslabs").join(name) }
+/// Three lines: mode, opacity in percent, window classes separated by commas. hypr/hyprland.lua reads the same file.
+fn parse_blur(t: &str) -> Blur {
+    let mut l = t.lines();
+    let mode = l.next().filter(|m| ["all", "some"].contains(m)).unwrap_or("off").to_string();
+    Blur { mode, opacity: l.next().and_then(|v| v.parse().ok()).unwrap_or(85).clamp(50, 100), apps: l.next().unwrap_or("").split(',').filter(|a| safe_class(a)).map(String::from).collect() }
 }
-fn launch(cmd: &str, args: &[&str]) { let _ = Command::new("setsid").arg("-f").arg(cmd).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status(); }
+/// Classes go into a configuration file and a pattern: letters, digits and . _ - only.
+fn safe_class(c: &str) -> bool { !c.is_empty() && c.len() < 120 && c.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) }
+fn programs() -> Vec<(String, String)> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mut v: Vec<(String, String)> = [format!("{home}/.local/share/applications"), "/usr/local/share/applications".into(), "/usr/share/applications".into()].iter().flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten())
+        .filter_map(|e| { let p = e.path(); (p.extension()? == "desktop").then_some(())?; program(p.file_stem()?.to_str()?, &std::fs::read_to_string(&p).ok()?) }).collect();
+    v.sort_by_key(|p| p.1.to_lowercase());
+    v.dedup_by(|a, b| a.0 == b.0);
+    v
+}
+fn program(file: &str, text: &str) -> Option<(String, String)> {
+    let body = text.split("[Desktop Entry]").nth(1)?.split("\n[").next()?;
+    let get = |k: &str| body.lines().find_map(|l| l.strip_prefix(k)?.strip_prefix('=').map(|v| v.trim().to_string()));
+    if get("NoDisplay").as_deref() == Some("true") || get("Hidden").as_deref() == Some("true") || get("Type").as_deref() != Some("Application") { return None }
+    // Wayland windows carry the name of their desktop file, unless the file says otherwise.
+    let class = get("StartupWMClass").filter(|c| safe_class(c)).unwrap_or_else(|| file.into()).to_lowercase();
+    safe_class(&class).then_some((class, get("Name[id]").or_else(|| get("Name"))?))
+}
+fn kwin(changes: &[(&str, &str, &str)]) -> Result<(), String> {
+    for (group, key, value) in changes { attempt("kwriteconfig6", &["--file", "kwinrc", "--group", group, "--key", key, value], None)? }
+    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE")) { attempt("qdbus-qt6", &["org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"], None)? }
+    Ok(())
+}
+fn set_buttons(theme: &str) -> Result<(), String> {
+    std::fs::create_dir_all(own("")).and_then(|_| std::fs::write(own("tombol"), theme)).map_err(|e| e.to_string())?;
+    let t = format!("__aurorae__svg__{theme}");
+    let (library, theme) = if theme == "Breeze" { ("org.kde.breeze", "Breeze") } else { ("org.kde.kwin.aurorae", t.as_str()) };
+    kwin(&[("org.kde.kdecoration2", "library", library), ("org.kde.kdecoration2", "theme", theme)])
+}
+fn set_blur(b: &Blur) -> Result<(), String> {
+    let (apps, opacity, on) = (b.apps.join(","), b.opacity.to_string(), if b.mode == "off" { "false" } else { "true" });
+    std::fs::create_dir_all(own("")).and_then(|_| std::fs::write(own("blur"), format!("{}\n{opacity}\n{apps}\n", b.mode))).map_err(|e| e.to_string())?;
+    kwin(&[("Plugins", "blurEnabled", on), ("Plugins", "aocblurEnabled", on), ("Effect-aocblur", "Mode", &b.mode), ("Effect-aocblur", "Apps", &apps), ("Effect-aocblur", "Opacity", &opacity)])?;
+    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE")) { attempt("qdbus-qt6", &["org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "aocblur"], None) }
+    else if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() { attempt("hyprctl", &["reload"], None) } else { Ok(()) }
+}
 
 // --- the window
 
 #[derive(Clone, Copy, PartialEq)]
-enum Page { Wifi, Bluetooth, Sound, Screen, Power, Look, About, All }
-const PAGES: [(Page, &str, &str); 8] = [(Page::Wifi, "📶", "Wi-Fi"), (Page::Bluetooth, "🔗", "Bluetooth"), (Page::Sound, "🔊", "Suara"), (Page::Screen, "🖥", "Layar"), (Page::Power, "🔋", "Baterai"), (Page::Look, "🖼", "Tampilan"), (Page::About, "ℹ", "Tentang"), (Page::All, "⚙", "Semua pengaturan")];
+enum Page { Wifi, Bluetooth, Sound, Screen, Power, Look, Windows, About, All }
+const PAGES: [(Page, &str, &str); 9] = [(Page::Wifi, "📶", "Wi-Fi"), (Page::Bluetooth, "🔗", "Bluetooth"), (Page::Sound, "🔊", "Suara"), (Page::Screen, "🖥", "Layar"), (Page::Power, "🔋", "Baterai"), (Page::Look, "🖼", "Tampilan"), (Page::Windows, "🗖", "Jendela"), (Page::About, "ℹ", "Tentang"), (Page::All, "⚙", "Semua pengaturan")];
 
 enum News {
-    Wifi(bool, Vec<Net>), Bluetooth(bool, Vec<Device>), Sound([(f32, bool); 2]), Screen(Option<Screen>, f32), Power(String, Vec<String>, String), Look(Vec<String>), About(Vec<(String, String)>, (f32, f32)), All(Vec<(String, String)>),
+    Wifi(bool, Vec<Net>), Bluetooth(bool, Vec<Device>), Sound([(f32, bool); 2]), Screen(Option<Screen>, f32), Power(String, Vec<String>, String), Look(Vec<String>), Windows(String, Blur, Vec<(String, String)>), About(Vec<(String, String)>, (f32, f32)), All(Vec<(String, String)>),
     Done(Page, Result<(), String>),
 }
 struct App {
     page: Page, tx: mpsc::Sender<News>, rx: mpsc::Receiver<News>, busy: Option<&'static str>, note: Option<String>, loaded: Option<Instant>, slid: Instant,
     wifi: (bool, Vec<Net>), join: Option<String>, password: String, reveal: bool, bluetooth: (bool, Vec<Device>), sound: [(f32, bool); 2], screen: Option<Screen>, bright: f32,
-    power: (String, Vec<String>, String), walls: Vec<String>, about: (Vec<(String, String)>, (f32, f32)), all: Vec<(String, String)>, search: String,
+    power: (String, Vec<String>, String), walls: Vec<String>, buttons: String, blur: Blur, apps: Vec<(String, String)>, about: (Vec<(String, String)>, (f32, f32)), all: Vec<(String, String)>, search: String,
 }
 
 impl App {
     fn new(cc: &eframe::CreationContext) -> Self {
-        let mut fonts = egui::FontDefinitions::default();
-        if let Ok(d) = std::fs::read("/usr/share/fonts/vernnobile-nunito-fonts/Nunito-SemiBold.otf") {
-            fonts.font_data.insert("nunito".into(), Arc::new(FontData::from_owned(d)));
-            fonts.families.get_mut(&FontFamily::Proportional).unwrap().insert(0, "nunito".into());
-        }
-        cc.egui_ctx.set_fonts(fonts);
-        cc.egui_ctx.set_theme(egui::Theme::Dark);
-        cc.egui_ctx.style_mut(|s| {
-            s.text_styles = [(TextStyle::Heading, 25.), (TextStyle::Body, 16.), (TextStyle::Button, 16.), (TextStyle::Monospace, 14.), (TextStyle::Small, 13.)].map(|(t, z)| (t, FontId::proportional(z))).into();
-            s.spacing.item_spacing = Vec2::new(10., 8.);
-            s.spacing.button_padding = Vec2::new(16., 9.);
-            s.spacing.interact_size = Vec2::new(44., 40.); // a finger, not a mouse
-            s.spacing.slider_width = 420.;
-            s.spacing.slider_rail_height = 12.;
-            let v = &mut s.visuals;
-            (v.panel_fill, v.window_fill, v.extreme_bg_color) = (BG, BG, SIDE);
-            v.override_text_color = Some(FG);
-            v.selection.bg_fill = ACC;
-            v.slider_trailing_fill = true;
-            for (w, fill) in [(&mut v.widgets.inactive, TILE), (&mut v.widgets.hovered, Color32::from_rgb(84, 42, 140)), (&mut v.widgets.active, ACC), (&mut v.widgets.open, TILE)] {
-                (w.bg_fill, w.weak_bg_fill, w.corner_radius, w.bg_stroke, w.expansion) = (fill, fill, CornerRadius::same(12), Stroke::NONE, 0.);
-            }
-        });
+        dress(&cc.egui_ctx);
         let (tx, rx) = mpsc::channel();
         let wanted = std::env::args().nth(1).unwrap_or_default();
         let page = PAGES.iter().find(|p| p.2.to_lowercase() == wanted).map_or(Page::Wifi, |p| p.0);
-        let mut a = App { page, tx, rx, busy: None, note: None, loaded: None, slid: Instant::now(), wifi: (true, vec![]), join: None, password: String::new(), reveal: false, bluetooth: (true, vec![]), sound: [(0., false); 2], screen: None, bright: 0.5, power: Default::default(), walls: vec![], about: Default::default(), all: vec![], search: String::new() };
+        let mut a = App { page, tx, rx, busy: None, note: None, loaded: None, slid: Instant::now(), wifi: (true, vec![]), join: None, password: String::new(), reveal: false, bluetooth: (true, vec![]), sound: [(0., false); 2], screen: None, bright: 0.5, power: Default::default(), walls: vec![], buttons: String::new(), blur: Blur::default(), apps: vec![], about: Default::default(), all: vec![], search: String::new() };
         a.load(&cc.egui_ctx);
         a
     }
@@ -159,6 +166,11 @@ impl App {
                 v.dedup_by(|a, b| a.rsplit('/').next() == b.rsplit('/').next());
                 News::Look(v)
             }),
+            Page::Windows => self.work(ctx, || {
+                let lib = out("kreadconfig6", &["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library"]);
+                let theme = out("kreadconfig6", &["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme"]);
+                News::Windows(if lib.contains("aurorae") { theme.trim().trim_start_matches("__aurorae__svg__").into() } else { "Breeze".into() }, parse_blur(&std::fs::read_to_string(own("blur")).unwrap_or_default()), programs())
+            }),
             Page::About => self.work(ctx, || {
                 let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
                 let name = os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("").trim_matches('"').to_string();
@@ -175,7 +187,7 @@ impl App {
         while let Ok(n) = self.rx.try_recv() {
             match n {
                 News::Wifi(on, v) => self.wifi = (on, v), News::Bluetooth(on, v) => self.bluetooth = (on, v), News::Sound(v) => self.sound = v,
-                News::Screen(s, b) => { self.screen = s; self.bright = b } News::Power(a, b, c) => self.power = (a, b, c), News::Look(v) => self.walls = v, News::About(a, m) => self.about = (a, m), News::All(v) => self.all = v,
+                News::Screen(s, b) => { self.screen = s; self.bright = b } News::Power(a, b, c) => self.power = (a, b, c), News::Look(v) => self.walls = v, News::Windows(b, l, a) => (self.buttons, self.blur, self.apps) = (b, l, a), News::About(a, m) => self.about = (a, m), News::All(v) => self.all = v,
                 News::Done(page, r) => {
                     self.busy = None;
                     match r { Ok(()) => { self.join = None; self.password.clear() } Err(e) => self.note = Some(e) }
@@ -280,6 +292,32 @@ impl App {
         }
         ui.horizontal_wrapped(|ui| { for (l, k) in [("Warna", "kcm_colors"), ("Ikon", "kcm_icons"), ("Font", "kcm_fonts"), ("Animasi", "kcm_animations"), ("Kursor", "kcm_cursortheme")] { if ui.button(l).clicked() { launch("systemsettings", &[k]) } } });
     }
+    fn windows(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        let mut set = None;
+        choice(ui, "Tombol kecilkan, penuhkan, dan tutup", &[("Garis tipis", "AocGaris"), ("Titik warna", "AocTitik"), ("Titik ungu", "AocUngu"), ("Bawaan KDE", "Breeze")].map(|(l, v)| (l.to_string(), self.buttons == v, v.to_string())), &mut set);
+        if let Some(t) = set { self.buttons = t.clone(); self.change(&ctx, "Mengganti tombol", move || set_buttons(&t)) }
+        let mut set = None;
+        choice(ui, "Blur", &[("Mati", "off"), ("Semua aplikasi", "all"), ("Pilih aplikasi", "some")].map(|(l, v)| (l.to_string(), self.blur.mode == v, v.to_string())), &mut set);
+        let mut changed = set.is_some();
+        if let Some(m) = set { self.blur.mode = m }
+        if self.blur.mode == "off" { if changed { let b = self.blur.clone(); self.change(&ctx, "Mematikan blur", move || set_blur(&b)) } return }
+        ui.label(RichText::new("Di Hyprland latar jendela menjadi buram. Di KDE jendela menjadi tembus pandang, dan buram hanya jika aplikasinya mendukung. Blur menambah kerja GPU.").color(DIM).size(14.));
+        card(ui, |ui| ui.vertical(|ui| {
+            ui.label("Kepekatan jendela");
+            let mut v = self.blur.opacity as f32;
+            let r = ui.add(egui::Slider::new(&mut v, 50.0..=100.).suffix("%").fixed_decimals(0));
+            self.blur.opacity = v as u32;
+            changed |= r.drag_stopped() || (r.changed() && !r.dragged());
+        }));
+        if self.blur.mode == "some" {
+            for (class, name) in self.apps.clone() {
+                let on = self.blur.apps.contains(&class);
+                if row(ui, &name, if on { "blur" } else { "" }, on) { if on { self.blur.apps.retain(|a| *a != class) } else { self.blur.apps.push(class) } changed = true }
+            }
+        }
+        if changed { let b = self.blur.clone(); self.change(&ctx, "Mengatur blur", move || set_blur(&b)) }
+    }
     fn about(&mut self, ui: &mut Ui) {
         for (a, b) in &self.about.0 { row(ui, a, b, false); }
         let (used, total) = self.about.1;
@@ -292,42 +330,6 @@ impl App {
         let q = self.search.to_lowercase();
         for (id, name) in self.all.iter().filter(|(a, b)| a.to_lowercase().contains(&q) || b.to_lowercase().contains(&q)) { if row(ui, name, "", false) { launch("systemsettings", &[id]) } }
     }
-}
-
-// --- building blocks
-
-fn card<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::Frame::new().fill(CARD).corner_radius(16).inner_margin(Margin::symmetric(18, 14)).show(ui, |ui| { ui.set_min_width(ui.available_width()); ui.horizontal(body).inner }).inner
-}
-/// A full-width line that can be tapped anywhere.
-fn row(ui: &mut Ui, title: &str, detail: &str, on: bool) -> bool {
-    let (rect, r) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 54.), Sense::click());
-    if !ui.is_rect_visible(rect) { return false }
-    ui.painter().rect_filled(rect, 14., if r.is_pointer_button_down_on() { TILE } else { CARD });
-    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(Vec2::new(18., 0.))).layout(Layout::left_to_right(Align::Center)));
-    inner.add(egui::Label::new(RichText::new(title).color(if on { GOOD } else { FG })).selectable(false).truncate());
-    inner.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add(egui::Label::new(RichText::new(detail).color(DIM).size(14.)).selectable(false).truncate()));
-    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("{title} {detail}")));
-    r.clicked()
-}
-fn switch(ui: &mut Ui, label: &str, on: &mut bool) -> bool {
-    let (rect, r) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 48.), Sense::click());
-    if r.clicked() { *on = !*on }
-    let t = ui.ctx().animate_bool(r.id, *on);
-    let knob = egui::Rect::from_center_size(egui::pos2(rect.right() - 30., rect.center().y), Vec2::new(52., 30.));
-    ui.painter().text(rect.left_center(), egui::Align2::LEFT_CENTER, label, FontId::proportional(18.), FG);
-    ui.painter().rect_filled(knob, 15., if *on { ACC } else { TILE });
-    ui.painter().circle_filled(egui::pos2(egui::lerp(knob.left() + 15.0..=knob.right() - 15., t), knob.center().y), 11., Color32::WHITE);
-    r.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, *on, label));
-    r.clicked()
-}
-/// (label, chosen, value) buttons in a card.
-fn choice(ui: &mut Ui, label: &str, options: &[(String, bool, String)], set: &mut Option<String>) {
-    if options.is_empty() { return }
-    card(ui, |ui| ui.vertical(|ui| {
-        ui.label(label);
-        ui.horizontal_wrapped(|ui| for (l, on, v) in options { if ui.add(egui::Button::new(l).fill(if *on { ACC } else { TILE })).clicked() && !on { *set = Some(v.clone()) } });
-    }));
 }
 
 impl eframe::App for App {
@@ -356,7 +358,7 @@ impl eframe::App for App {
             if let Some(n) = &self.note { ui.label(RichText::new(format!("Tidak berhasil: {n}")).color(Color32::from_rgb(255, 140, 160))); }
             egui::ScrollArea::vertical().id_salt(self.page as u8).auto_shrink(false).show(ui, |ui| match self.page {
                 Page::Wifi => self.wifi(ui), Page::Bluetooth => self.bluetooth(ui), Page::Sound => self.sound(ui), Page::Screen => self.screen(ui),
-                Page::Power => self.power(ui), Page::Look => self.look(ui), Page::About => self.about(ui), Page::All => self.all(ui),
+                Page::Power => self.power(ui), Page::Look => self.look(ui), Page::Windows => self.windows(ui), Page::About => self.about(ui), Page::All => self.all(ui),
             });
         });
     }
@@ -379,6 +381,14 @@ mod tests {
     fn bluetooth() {
         let v = parse_devices("Device AA:BB:CC:DD:EE:FF Buds\nDevice 11:22:33:44:55:66 11-22-33-44-55-66\nDevice 01:02:03:04:05:06 TV\n", "Device 01:02:03:04:05:06 TV\n", "");
         assert_eq!(v.iter().map(|d| (d.name.as_str(), d.paired)).collect::<Vec<_>>(), [("TV", true), ("Buds", false)]);
+    }
+    #[test]
+    fn blur() {
+        assert_eq!(parse_blur("some\n70\nalacritty,org.kde.dolphin,a b,\"x\n"), Blur { mode: "some".into(), opacity: 70, apps: vec!["alacritty".into(), "org.kde.dolphin".into()] });
+        assert_eq!(parse_blur(""), Blur { mode: "off".into(), opacity: 85, apps: vec![] });
+        assert_eq!(program("org.x.Y", "[Desktop Entry]\nType=Application\nName=Y\nName[id]=Ye\n"), Some(("org.x.y".into(), "Ye".into())));
+        assert_eq!(program("a", "[Desktop Entry]\nType=Application\nName=Y\nStartupWMClass=Why\n"), Some(("why".into(), "Y".into())));
+        assert!(program("a", "[Desktop Entry]\nType=Application\nName=Y\nNoDisplay=true\n").is_none());
     }
     #[test]
     fn rest() {
