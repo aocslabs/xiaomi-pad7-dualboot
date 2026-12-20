@@ -7,31 +7,31 @@ permissions:
   contents: read
 jobs:
   skrip:
-    name: Skrip
+    name: Scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
         run: shellcheck -S warning scripts/*.sh bootmenu/build.sh serpantinum/build.sh hypr/uke-* devlink/uke-devlink
-      - name: Skrip modul Android (sh)
+      - name: Android module scripts (sh)
         run: shellcheck -S warning -s sh -e SC2034 android-module/*.sh
       - name: Python
         run: python3 -m py_compile scripts/*.py firmware/uke-firmware-import && python3 -m json.tool serpantinum/settings.json > /dev/null && python3 scripts/progress.py
   bootmenu:
-    name: Menu boot
+    name: Boot menu
     runs-on: ubuntu-latest
     container: fedora:latest
     steps:
       - run: dnf -y install git gcc-c++ cairo-devel libdrm-devel libfdisk-devel zlib-devel openssl-devel systemd-devel vernnobile-nunito-fonts
       - uses: actions/checkout@v4
-      - name: Ambil kode slot dari uke-linux (versi terkunci)
+      - name: Fetch slot code from uke-linux (pinned version)
         run: |
           git init -q /tmp/hw && cd /tmp/hw
           git fetch -q --depth 1 https://github.com/MCC45TR/uke-linux-hardware-support "$(awk '$1=="uke-linux-hardware-support"{print $2}' "$GITHUB_WORKSPACE/sources.lock")"
           git checkout -q FETCH_HEAD
-      - name: Kompilasi dan uji mandiri
+      - name: Build and self-test
         run: HW=/tmp/hw/components/uke-boot/src bash bootmenu/build.sh /tmp/out
-      - name: Gambar pratinjau menu
+      - name: Render menu preview
         run: /tmp/out/uke-bootmenu --preview /tmp/out/bootmenu.png
       - uses: actions/upload-artifact@v4
         with:

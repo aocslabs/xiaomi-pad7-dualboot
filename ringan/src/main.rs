@@ -23,9 +23,9 @@ use system::{ask, output, run};
 use view::{view, Hit, State};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind { Wall, Clock, Bar, Dock, Menu, Panel, Keys }
+pub enum Kind { Wall, Clock, Bar, Dock, Menu, Panel }
 #[derive(Clone, PartialEq, Debug)]
-pub enum Act { Menu, Panel, Keys, Dismiss, Close, Minimize, Maximize, Restore(String), Space(i32), Run(String), Page(usize), Volume, Bright, Wifi, Bluetooth, Full, Exit, Reboot, Off, Key(String) }
+pub enum Act { Menu, Panel, Keys, Dismiss, Close, Minimize, Maximize, Restore(String), Space(i32), Run(String), Page(usize), Volume, Bright, Wifi, Bluetooth, Full, Exit, Reboot, Off }
 
 const WALLPAPER: &str = "/usr/share/aocsyslabs/wallpaper/aocsyslabs.png";
 const LOGO: &str = "/usr/share/icons/Aocsyslabs/places/scalable/aocsyslabs-menu.svg";
@@ -50,7 +50,6 @@ impl Shell {
             Kind::Dock => (Layer::Bottom, Anchor::BOTTOM, (472, 88), (0, 0, 12, 0), -1),
             Kind::Menu => (Layer::Top, Anchor::empty(), (1020, 660), (0, 0, 0, 0), 0),
             Kind::Panel => (Layer::Top, Anchor::TOP | Anchor::RIGHT, (400, 344), (8, 8, 0, 0), 0),
-            Kind::Keys => (Layer::Overlay, Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT, (0, 310), (0, 0, 0, 0), 310),
         };
         let surface = self.compositor.create_surface(&self.qh);
         let l = self.layers.create_layer_surface(&self.qh, surface, layer, Some(format!("uke-{kind:?}").to_lowercase()), None);
@@ -72,7 +71,8 @@ impl Shell {
     fn find(&self, kind: Kind) -> Option<usize> { self.surfaces.iter().position(|s| s.kind == kind) }
     fn toggle(&mut self, kind: Kind) {
         if self.find(kind).is_some() { return self.close(kind) }
-        if kind != Kind::Keys { self.close(Kind::Menu); self.close(Kind::Panel) }
+        self.close(Kind::Menu);
+        self.close(Kind::Panel);
         if kind == Kind::Menu { self.state.apps = system::apps(); self.state.page = 0 }
         if kind == Kind::Panel {
             let s = &mut self.state;
@@ -138,7 +138,7 @@ impl Shell {
     /// Cheap reads only: files in /proc and /sys.
     fn tick(&mut self) {
         let s = &mut self.state;
-        s.time = Some(system::time());
+        s.time = Some(system::time(s.english));
         s.battery = system::battery();
         s.wifi = system::wifi();
         s.memory = system::memory(&std::fs::read_to_string("/proc/meminfo").unwrap_or_default());
@@ -158,7 +158,7 @@ impl Shell {
         match act {
             Act::Menu => self.toggle(Kind::Menu),
             Act::Panel => self.toggle(Kind::Panel),
-            Act::Keys => self.toggle(Kind::Keys),
+            Act::Keys => run("uke-shell keyboard"),
             Act::Dismiss => { self.close(Kind::Menu); self.close(Kind::Panel) }
             Act::Close => { ask("dispatch hl.dsp.window.close()"); }
             Act::Minimize => { ask("dispatch hl.dsp.window.move({ workspace = \"special:kecil\", follow = false })"); self.windows() }
@@ -177,32 +177,9 @@ impl Shell {
             Act::Reboot if armed == Some(Act::Reboot) => run("systemctl reboot"),
             Act::Off if armed == Some(Act::Off) => run("systemctl poweroff"),
             Act::Exit | Act::Reboot | Act::Off => self.state.armed = Some(act),
-            Act::Key(k) => self.key(&k),
         }
         self.draw()
     }
-    fn key(&mut self, k: &str) {
-        let s = &mut self.state;
-        match k {
-            "^Shift" => return s.shift = !s.shift,
-            "^Ctrl" => return s.ctrl = !s.ctrl,
-            "^abc" => return s.symbols = !s.symbols,
-            "^hide" => return self.close(Kind::Keys),
-            _ => {}
-        }
-        // ponytail: one wtype per tap; a virtual-keyboard client of our own if fast typing lags.
-        let mut c = std::process::Command::new("wtype");
-        if s.ctrl { c.args(["-M", "ctrl"]); }
-        match k.strip_prefix('^') {
-            Some(name) => { c.args(["-k", name]); }
-            None if s.ctrl => { c.args(["-k", k]); }
-            None => { c.arg("--").arg(if s.shift { k.to_uppercase() } else { k.into() }); }
-        }
-        if s.ctrl { c.args(["-m", "ctrl"]); }
-        let _ = c.status(); // waiting keeps the letters in order
-        (s.shift, s.ctrl) = (false, false);
-    }
-
     fn down(&mut self, surface: &WlSurface, at: (f64, f64)) {
         let Some(s) = self.surfaces.iter().find(|s| s.layer.wl_surface() == surface) else { return };
         let at = (at.0 as f32, at.1 as f32);
@@ -210,8 +187,6 @@ impl Shell {
         self.touch = Some(Touch { kind: s.kind, start: at, now: at, act: act.clone() });
         match act {
             Some(Act::Volume | Act::Bright) => self.slide(),
-            // Keys answer on touch, not on release.
-            Some(Act::Key(k)) => { self.state.pressed = Some(Act::Key(k.clone())); self.act(Act::Key(k)) }
             _ => {}
         }
     }
@@ -226,7 +201,6 @@ impl Shell {
     fn moved(&mut self, at: (f64, f64)) { if let Some(t) = &mut self.touch { t.now = (at.0 as f32, at.1 as f32); self.slide() } }
     fn up(&mut self) {
         let Some(t) = self.touch.take() else { return };
-        if self.state.pressed.take().is_some() { return self.draw() }
         let (dx, dy) = (t.now.0 - t.start.0, t.now.1 - t.start.1);
         if t.kind == Kind::Menu && dx.abs() > 60. && dx.abs() > dy.abs() {
             let last = view::pages(self.state.apps.len()) - 1;
@@ -281,7 +255,7 @@ impl TouchHandler for Shell {
     fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlTouch, _: u32, _: i32, at: (f64, f64)) { self.moved(at) }
     fn shape(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlTouch, _: i32, _: f64, _: f64) {}
     fn orientation(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlTouch, _: i32, _: f64) {}
-    fn cancel(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlTouch) { self.touch = None; self.state.pressed = None; self.draw() }
+    fn cancel(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlTouch) { self.touch = None }
 }
 impl PointerHandler for Shell {
     fn pointer_frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlPointer, events: &[PointerEvent]) {
@@ -332,6 +306,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         shm: Shm::bind(&globals, &qh)?, layers: LayerShell::bind(&globals, &qh)?, qh, surfaces: vec![], state: State::default(), touch: None, opt, has_touch: false, quit: false, timing: std::env::var_os("UKE_TIMING").is_some(),
     };
     for k in [Kind::Wall, Kind::Clock, Kind::Dock, Kind::Bar] { shell.open(k) }
+    shell.state.english = system::english();
+    shell.state.buttons = std::fs::read_to_string(format!("{}/.config/aocsyslabs/tombol", std::env::var("HOME").unwrap_or_default())).unwrap_or_default().trim().to_string();
     shell.windows();
     shell.tick();
 
@@ -356,7 +332,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             c.set_read_timeout(Some(Duration::from_millis(200)))?;
             let _ = c.take(32).read_to_string(&mut word);
         }
-        match word.as_str() { "menu" => s.act(Act::Menu), "panel" => s.act(Act::Panel), "keyboard" => s.act(Act::Keys), "quit" => s.quit = true, _ => {} }
+        match word.as_str() { "menu" => s.act(Act::Menu), "panel" => s.act(Act::Panel), "keyboard" => s.act(Act::Keys), "wallpaper" => { if let Some(i) = s.find(Kind::Wall) { s.surfaces[i].shown.clear() } s.draw() } "quit" => s.quit = true, _ => {} }
         Ok(PostAction::Continue)
     }).map_err(|e| e.error)?;
     while !shell.quit { events.dispatch(None, &mut shell)? }

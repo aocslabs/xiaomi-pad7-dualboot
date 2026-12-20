@@ -8,8 +8,8 @@ if os.path.exists('edisi.ids'): run('edit.delete', ids=json.load(open('edisi.ids
 
 def editions(): return [
     ('Aocsyslabs KDE', T('Desktop lengkap, tema ungu, aplikasi bawaan yang lambat sudah diganti', 'Full desktop, violet theme, slow built-in apps replaced'), P + r'kde\01-desktop.png', 1.65, '1,65 GB', True),
-    ('Aocsyslabs Hyprland', T('Paling ringan, panel Rust. Serpantinum ikut dan bisa ditukar kapan saja', 'Lightest, Rust panel. Serpantinum included, switch any time'), P + r'ringan\01-desktop.png', .97, '0,97 GB', True),
-    ('KDE Fedora', T('KDE apa adanya, tanpa perubahan dari kami', 'KDE as Fedora ships it, nothing changed by us'), None, 2.4, '± 2,4 GB', False)]
+    ('Aocsyslabs Hyprland', T('Paling ringan, panel Rust. Serpantinum ikut dan bisa ditukar kapan saja', 'Lightest, Rust panel. Serpantinum included, switch any time'), P + 'serpantinum-bersih.png', .97, '0,97 GB', True),
+    ('KDE Fedora', T('KDE apa adanya, tanpa perubahan dari kami', 'KDE as Fedora ships it, nothing changed by us'), P + 'fedora-bersih.png', 2.4, '± 2,4 GB', False)]
 
 def choose(i):
     F = shell(T('Pilih versi', 'Choose edition'), i, 0)
@@ -25,10 +25,24 @@ def choose(i):
         else: F.text(T('tanpa gambar', 'no picture'), X + 60, y + 46, 12, MUT, w=120, align='center')
         F.text(name, X + 198, y + 14, 18, INK, 'Bold'); F.text(about, X + 198, y + 41, 14, MUT, w=330, lh=20)
         F.text(T('RAM saat idle', 'Idle RAM'), R - 176, y + 18, 13, MUT, w=160, align='right'); F.text(label, R - 176, y + 38, 22 if ram else 16, INK, 'Bold', w=160, align='right')
-    F.text(T('Bandingkan semuanya', 'Compare them all'), X, 646, 16, INK, 'SemiBold')
+    F.text(T('Lihat pratinjau dan perbandingan', 'See previews and comparison'), X, 646, 16, INK, 'SemiBold')
     btn(F, BACK(), btn(F, NEXT(), R, w=140), 'plain', w=130)
     n = F.done()
     for path, x, y, w, h in imgs: run('image.place', path=path, x=x, y=y, width=w, height=h, parent=n, name='Tangkapan layar', mode='fill')
+    return n
+
+def preview(i):
+    F = shell(T('Pratinjau', 'Preview'), i, 0)
+    head(F, T('Seperti ini tampilannya', 'This is what they look like'), T('Semua gambar diambil langsung dari tablet.', 'Every picture was taken on the tablet itself.'), y=60)
+    cells = [('Aocsyslabs KDE', T('Tema ungu dan dock', 'Violet theme and dock'), r'kde\01-desktop.png'), ('Aocsyslabs Hyprland', T('Panel Rust, paling ringan', 'Lightest, Rust panel'), r'ringan\01-desktop.png'),
+             ('Hyprland, Serpantinum', T('Ikut versi Hyprland', 'In the Hyprland one'), 'serpantinum-bersih.png'), ('KDE Fedora', T('Tampilan asli', 'The original look'), 'fedora-bersih.png')]
+    w, h, imgs = 296, 197, []
+    for k, (name, about, img) in enumerate(cells):
+        x, y = X + k % 2 * (w + 24), 154 + k // 2 * 240
+        imgs.append((P + img, x, y, w, h)); F.text(name, x, y + h + 6, 15, INK, 'Bold'); F.text(about, x + w - 150, y + h + 7, 13, MUT, w=150, align='right')
+    btn(F, BACK(), btn(F, T('Pilih versi', 'Choose edition'), R, w=170), 'plain', w=130)
+    n = F.done()
+    for path, x, y, pw, ph in imgs: run('image.place', path=path, x=x, y=y, width=pw, height=ph, parent=n, name='Pratinjau', mode='fill')
     return n
 
 def compare(i):
@@ -50,6 +64,6 @@ def compare(i):
 ids = []
 for l in ('id', 'en'):
     setlang(l)
-    ids += [choose(0), compare(1)]
+    ids += [choose(0), preview(1), compare(2)]
 json.dump(ids, open('edisi.ids', 'w'))
 for k, n in enumerate(ids): shot(n, f'out-edisi{k + 1}.png')

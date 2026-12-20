@@ -1,22 +1,22 @@
-# Pemindai sebelum memasang
+# Scanner before installing
 
-[Rustyard](https://github.com/rustyardorg/rustyard) memeriksa dari mana aplikasi berasal, bukan apa yang dilakukannya. `uke-pindai` menambahkan pemeriksaan itu: tiap aplikasi diunduh ke karantina dulu, dan baru dipasang setelah lolos.
+[Rustyard](https://github.com/rustyardorg/rustyard) checks where an app comes from, not what it does. `uke-pindai` adds that check: each app is downloaded to quarantine first, and installed only after it passes.
 
-| Pemeriksaan | Ditolak | Diberi peringatan |
+| Check | Rejected | Warned |
 |---|---|---|
-| Asal | tanpa checksum, butuh akses admin, celah serius yang diketahui | rilis kurang dari 7 hari, kurang dari 1.000 bintang, bukan paket resmi |
-| Isi | penambang kripto, pencuri login browser, setuid, bukan ARM64 | skrip `curl \| sh`, webhook Discord/Telegram, isi yang dipadatkan |
-| Virus | ClamAV menemukan sesuatu, atau gagal memeriksa | daftar virus lebih dari 3 hari |
-| Perilaku | menyentuh data umpan (kunci SSH, data browser, dompet sandi palsu), menjalankan `curl`/`wget`/`ssh` diam-diam, mencoba ke internet saat hanya ditanya versi atau bantuannya | mencoba ke internet saat dijalankan biasa |
+| Origin | no checksum, needs admin access, known serious vulnerability | release less than 7 days old, fewer than 1,000 stars, not an official package |
+| Content | crypto miner, browser login stealer, setuid, not ARM64 | `curl \| sh` script, Discord/Telegram webhook, packed content |
+| Virus | ClamAV finds something, or fails to scan | virus definitions more than 3 days old |
+| Behavior | touches bait data (SSH keys, browser data, fake password wallet), quietly runs `curl`/`wget`/`ssh`, tries to reach the internet when only asked for its version or help | tries to reach the internet during a normal run |
 
-Setelah dipasang, berkasnya dibandingkan lagi dengan yang diperiksa. Kalau berbeda, dihapus.
+After installing, the files are compared again with the ones that were checked. If they differ, they are removed.
 
 ```bash
-uke-pindai pasang zellij      # periksa lalu pasang
-uke-pindai periksa zellij     # periksa saja
-uke-pindai perbarui zellij    # versi baru lewat pemeriksaan yang sama
-uke-pindai berkas unduhan.zip # berkas yang Anda unduh sendiri
-uke-pindai uji                # uji pemindainya sendiri
+uke-pindai pasang zellij      # check, then install
+uke-pindai periksa zellij     # check only
+uke-pindai perbarui zellij    # new version through the same check
+uke-pindai berkas unduhan.zip # a file you downloaded yourself
+uke-pindai uji                # test the scanner itself
 ```
 
-**Batasnya:** lolos berarti tidak ditemukan yang mencurigakan, bukan jaminan aman. Program yang menunggu berhari-hari sebelum bertindak jahat tetap bisa lolos. Pemeriksaan ini hanya untuk Rustyard dan `uke-pindai berkas`. Toko aplikasi memakai paket Fedora yang bertanda tangan dan tidak lewat sini.
+**Limits:** passing means nothing suspicious was found, not a guarantee of safety. A program that waits for days before acting maliciously can still pass. This check applies only to Rustyard and `uke-pindai berkas`. The app store uses signed Fedora packages and does not go through here.

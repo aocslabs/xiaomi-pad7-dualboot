@@ -1,31 +1,31 @@
-# Berkontribusi
+# Contributing
 
-Laporan uji dari Xiaomi Pad 7 (`uke`) paling membantu saat ini.
+Test reports from the Xiaomi Pad 7 (`uke`) are the most helpful right now.
 
-## Melapor
+## Reporting
 
-- Pakai template [Laporan masalah atau Hasil uji hardware](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/new/choose).
-- Hapus nomor seri, alamat MAC, nama Wi-Fi, dan kunci dari log.
-- Jangan mengunggah ROM, firmware, isi `persist`, atau cadangan partisi.
+- Use the [Bug report or Hardware test result](https://github.com/aocslabs/tuxmetal/issues/new/choose) templates.
+- Remove serial numbers, MAC addresses, Wi-Fi names, and keys from logs.
+- Do not upload ROMs, firmware, the contents of `persist`, or partition backups.
 
-## Mengubah kode
+## Changing code
 
-1. Buat branch dari `main`, lalu buka pull request.
-2. CI harus hijau: ShellCheck, uji mandiri menu boot, dan pemeriksaan Python.
-3. Tulis di pull request apakah perubahan sudah dicoba di tablet atau hanya di PC.
+1. Create a branch from `main`, then open a pull request.
+2. CI must be green: ShellCheck, the boot menu self-test, and the Python check.
+3. State in the pull request whether the change was tried on the tablet or only on a PC.
 
-Menguji menu boot di PC (Fedora):
+Testing the boot menu on a PC (Fedora):
 
 ```sh
 HW=/path/ke/uke-linux-hardware-support/components/uke-boot/src bash bootmenu/build.sh
 ```
 
-## Aturan keselamatan
+## Safety rules
 
-- Skrip yang menulis ke tablet harus memeriksa model, membaca ulang hasilnya, dan bisa membatalkan.
-- Tidak ada skrip yang mengunci bootloader, menulis XBL/ABL, atau menulis `persist`.
-- Kernel Linux tidak boleh ditulis ke `boot_a`, karena itu milik Android.
+- Scripts that write to the tablet must check the model, read the result back, and be able to abort.
+- No script locks the bootloader, writes XBL/ABL, or writes `persist`.
+- The Linux kernel must not be written to `boot_a`, because that belongs to Android.
 
 ## Tracker
 
-Setiap langkah menuju MVP punya issue. Menutup issue mencentang langkahnya di [PROGRES](docs/PROGRES.md), dan mencentang di sana menutup issue-nya.
+Every step towards the MVP has an issue. Closing the issue ticks the step in [PROGRESS](docs/PROGRESS.md), and ticking it there closes the issue.

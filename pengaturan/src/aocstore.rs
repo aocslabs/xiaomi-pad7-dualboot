@@ -3,7 +3,7 @@
 use eframe::egui::{self, Color32, FontId, Margin, RichText, Sense, Ui, Vec2};
 use quick_xml::events::Event;
 use std::{collections::{BTreeSet, HashMap, HashSet}, env, fs, io::{BufRead, BufReader}, os::unix::{fs::PermissionsExt, process::ExitStatusExt}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc, Arc}, time::{Duration, Instant}};
-use uke_pengaturan::*;
+use uke_pengaturan::{bahasa::{self, fill, t}, *};
 
 const RED: Color32 = Color32::from_rgb(255, 107, 139);
 const YELLOW: Color32 = Color32::from_rgb(255, 203, 107);
@@ -116,7 +116,7 @@ fn parse_rustyard(json: &str) -> (Vec<Item>, usize) {
         if !proven(d) || !d["assets"].as_array().into_iter().flatten().any(|x| for_this_tablet(x["name"].as_str().unwrap_or(""))) { other += 1; continue }
         let stars = d["stars"].as_u64().unwrap_or(0);
         items.push((stars, Item { pkg: id.clone(), name: s(&m["name"]), summary: s(&d["description"]), about: s(&m["repository"]), icon: logo(m, d), cats: vec![s(&m["category"])],
-            facts: format!("{stars} bintang, versi {}, dirilis {}, lisensi {}", s(&d["latest_version"]), s(&d["released_at"]).get(..10).unwrap_or("tidak diketahui"), s(&d["license"])), gui: m["gui"].as_bool().unwrap_or(false), id, ..Default::default() }));
+            facts: fill(t("{} bintang, versi {}, dirilis {}, lisensi {}"), &[&stars, &s(&d["latest_version"]), &s(&d["released_at"]).get(..10).unwrap_or(t("tidak diketahui")), &s(&d["license"])]), gui: m["gui"].as_bool().unwrap_or(false), id, ..Default::default() }));
     }
     items.sort_by(|a, b| b.0.cmp(&a.0));
     (items.into_iter().map(|i| i.1).collect(), other)
@@ -149,11 +149,11 @@ fn parse_installed(json: &str) -> Vec<(String, Vec<String>, Option<String>)> {
 
 // --- the cage for Rustyard programs
 
-const PRIVATE_DIRS: [&str; 22] = [".ssh", ".gnupg", ".aws", ".kube", ".mozilla", ".password-store", ".electrum", ".thunderbird", ".config/mozilla", ".config/google-chrome", ".config/chromium", ".config/BraveSoftware", ".config/vivaldi", ".config/gh", ".config/rclone",
+const PRIVATE_DIRS: [&str; 26] = [".claude", ".codex", ".gemini", ".config/github-copilot", ".ssh", ".gnupg", ".aws", ".kube", ".mozilla", ".password-store", ".electrum", ".thunderbird", ".config/mozilla", ".config/google-chrome", ".config/chromium", ".config/BraveSoftware", ".config/vivaldi", ".config/gh", ".config/rclone",
     ".config/kdeconnect", ".local/share/kwalletd", ".local/share/keyrings", ".local/share/TelegramDesktop", ".config/discord", ".var/app", ".cache/mozilla"];
-const PRIVATE_FILES: [&str; 5] = [".netrc", ".git-credentials", ".bash_history", ".local/share/fish/fish_history", ".config/kwalletrc"];
+const PRIVATE_FILES: [&str; 8] = [".claude.json", ".python_history", ".node_repl_history", ".netrc", ".git-credentials", ".bash_history", ".local/share/fish/fish_history", ".config/kwalletrc"];
 /// Places from which a program could start itself again later, outside the cage.
-const STARTUP: [&str; 13] = [".bashrc", ".bash_profile", ".profile", ".bashrc.d", ".config/fish", ".config/autostart", ".config/systemd", ".config/environment.d", ".config/plasma-workspace", ".config/hypr", ".local/bin", ".local/share/applications", ".local/share/rustyard"];
+const STARTUP: [&str; 14] = [".local/share/claude", ".bashrc", ".bash_profile", ".profile", ".bashrc.d", ".config/fish", ".config/autostart", ".config/systemd", ".config/environment.d", ".config/plasma-workspace", ".config/hypr", ".local/bin", ".local/share/applications", ".local/share/rustyard"];
 fn allowed_file() -> PathBuf { home().join(".config/aocsyslabs/izin-internet") }
 fn allowed() -> HashSet<String> { fs::read_to_string(allowed_file()).unwrap_or_default().lines().map(String::from).collect() }
 fn allow(id: &str, on: bool) {
@@ -193,13 +193,36 @@ fn run_caged(args: &[String]) -> i32 {
     });
     if proxy.is_some() { for _ in 0..50 { if bus.exists() { break } std::thread::sleep(Duration::from_millis(5)) } }
     let args = cage(&home, &runtime, |p| p.exists(), allowed().contains(id), gui, Some(&bus).filter(|b| b.exists()).map(PathBuf::as_path), &wayland);
-    let status = Command::new("bwrap").args(args).arg("--").arg(home.join(".local/bin").join(program)).args(rest).status();
+    let Some(file) = program_file(&home, id, program) else { eprintln!("aocstore: {program} tidak ada"); return 127 };
+    let status = Command::new("bwrap").args(args).arg("--").arg(file).args(rest).status();
     if let Some(p) = &mut proxy { let _ = p.kill(); let _ = p.wait(); }
     let _ = fs::remove_file(bus);
     match status { Ok(s) => s.code().unwrap_or(128 + s.signal().unwrap_or(0)), Err(e) => { eprintln!("aocstore: {e}"); 127 } }
 }
+fn is_appimage(p: &Path) -> bool { use std::io::Read; let mut h = [0u8; 10]; fs::File::open(p).and_then(|mut f| f.read_exact(&mut h)).is_ok() && &h[..4] == b"\x7fELF" && &h[8..10] == b"AI" }
+fn appimage(home: &Path, id: &str) -> Option<PathBuf> { fs::read_dir(home.join(".local/share/rustyard/apps").join(id)).ok()?.flatten().map(|e| e.path()).find(|p| p.is_file() && is_appimage(p)) }
+/// Where a program really is. AppImages cannot mount themselves in the cage, so their unpacked copy is started.
+fn program_file(home: &Path, id: &str, program: &str) -> Option<PathBuf> {
+    if appimage(home, id).is_some() { return Some(home.join(".local/share/aocstore/isi").join(id).join("AppRun")).filter(|p| p.exists()) }
+    Some(home.join(".local/bin").join(program)).filter(|p| p.exists())
+}
+/// Unpack an AppImage once per version, inside the cage and without internet.
+fn unpack(home: &Path, id: &str, image: &Path) {
+    let (to, part) = (home.join(".local/share/aocstore/isi").join(id), home.join(".cache/aocstore").join(format!("buka-{id}")));
+    let when = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+    if to.join("AppRun").exists() && when(&to) >= when(image) { return }
+    let _ = fs::remove_dir_all(&part);
+    let _ = fs::create_dir_all(&part);
+    let args = cage(home, Path::new("/nonexistent"), |p| p.exists(), false, false, None, "");
+    let done = Command::new("bwrap").args(args).args(["--chdir", &part.to_string_lossy(), "--"]).arg(image).arg("--appimage-extract").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    if done.is_ok_and(|s| s.success()) && part.join("squashfs-root/AppRun").exists() {
+        let _ = fs::remove_dir_all(&to);
+        let _ = fs::create_dir_all(to.parent().unwrap()).and_then(|_| fs::rename(part.join("squashfs-root"), &to)).and_then(|_| fs::File::open(&to)?.set_modified(std::time::SystemTime::now()));
+    }
+    let _ = fs::remove_dir_all(part);
+}
 /// What to offer these programs for in the file manager.
-const OPENS: [(&str, &str); 1] = [("pdfcraft", "application/pdf;")];
+const OPENS: [(&str, &str); 2] = [("pdfcraft", "application/pdf;"), ("rscode", "text/plain;inode/directory;application/json;text/x-python;text/x-csrc;text/x-c++src;text/rust;")];
 /// Every installed Rustyard program gets a caged starter that comes first on PATH, and its menu entry points there.
 fn tidy() {
     let (dir, apps) = (home().join(".local/share/aocstore/bin"), home().join(".local/share/applications"));
@@ -208,16 +231,24 @@ fn tidy() {
     let mut keep = HashSet::new();
     let logos: HashMap<String, String> = parse_rustyard(&fs::read_to_string(home().join(".cache/rustyard/index.json")).unwrap_or_default()).0.into_iter().map(|i| (i.id, i.icon)).collect();
     for (id, programs, _) in &list {
-        for p in programs {
+        let image = appimage(&home(), id);
+        if let Some(i) = &image { unpack(&home(), id, i) }
+        for p in programs.iter().chain(if programs.is_empty() && image.is_some() { Some(id) } else { None }) {
             let f = dir.join(p);
             let _ = fs::write(&f, format!("#!/bin/sh\nexec aocstore jalan {id} {p} \"$@\"\n")).and_then(|_| fs::set_permissions(&f, fs::Permissions::from_mode(0o755)));
             keep.insert(p.clone());
         }
     }
+    for e in fs::read_dir(home().join(".local/share/aocstore/isi")).into_iter().flatten().flatten() { if !list.iter().any(|a| *a.0 == *e.file_name().to_string_lossy()) { let _ = fs::remove_dir_all(e.path()); } }
     for e in fs::read_dir(&dir).into_iter().flatten().flatten() { if !keep.contains(&*e.file_name().to_string_lossy()) { let _ = fs::remove_file(e.path()); } }
     for e in fs::read_dir(apps).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "desktop")) {
         let Ok(t) = fs::read_to_string(e.path()) else { continue };
         let mut new = caged_entry(&t, &keep, &dir);
+        // An entry of Rustyard whose program is not known by name must not start outside the cage either.
+        if let Some(id) = list.iter().map(|a| &a.0).find(|id| e.file_name().to_string_lossy() == format!("rustyard-{id}.desktop")) {
+            let starter = list.iter().find(|a| a.0 == *id).and_then(|a| a.1.first()).unwrap_or(id);
+            new = new.lines().map(|l| if l.starts_with("Exec=") && l.contains("/.local/share/rustyard/") { format!("Exec={}", dir.join(starter).display()) } else if l.starts_with("TryExec=") { String::new() } else { l.into() }).collect::<Vec<String>>().join("\n") + "\n";
+        }
         // Rustyard writes neither a picture nor the kinds of files a program opens.
         if let Some(id) = list.iter().map(|a| &a.0).find(|id| e.file_name().to_string_lossy() == format!("rustyard-{id}.desktop")) {
             let picture = logos.get(id).map(|u| cached(u)).filter(|p| p.exists());
@@ -367,9 +398,9 @@ impl Store {
     fn items(&self, s: Source) -> &[Arc<Item>] { if s == Source::Kde { &self.kde } else { &self.rust } }
     fn has(&self, s: Source, i: &Item) -> bool { if s == Source::Kde { self.packages.contains(&i.pkg) } else { self.rust_apps.iter().any(|a| a.0 == i.id) } }
     fn cats(&self) -> Vec<(String, String)> {
-        if self.source == Source::Kde { return KDE_CATS.map(|(a, b)| (a.to_string(), b.to_string())).into() }
+        if self.source == Source::Kde { return KDE_CATS.map(|(a, b)| (t(a).to_string(), b.to_string())).into() }
         let c: BTreeSet<&String> = self.rust.iter().flat_map(|i| &i.cats).filter(|c| !c.is_empty()).collect();
-        std::iter::once(("Semua".to_string(), String::new())).chain(c.into_iter().map(|c| { let t = c.replace('-', " "); (t[..1].to_uppercase() + &t[1..], c.clone()) })).collect()
+        std::iter::once((t("Semua").to_string(), String::new())).chain(c.into_iter().map(|c| { let t = c.replace('-', " "); (t[..1].to_uppercase() + &t[1..], c.clone()) })).collect()
     }
     fn filter(&mut self) {
         let key = (self.source, self.view, self.cat, self.search.to_lowercase(), self.packages.len() + self.rust_apps.len());
@@ -397,12 +428,12 @@ impl Store {
         }
     }
     fn list(&mut self, ui: &mut Ui) {
-        ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(if self.source == Source::Kde { "Cari di KDE & Fedora" } else { "Cari di Rustyard" }).desired_width(f32::INFINITY).margin(Margin::symmetric(14, 11)));
+        ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(if self.source == Source::Kde { t("Cari di KDE & Fedora") } else { t("Cari di Rustyard") }).desired_width(f32::INFINITY).margin(Margin::symmetric(14, 11)));
         self.filter();
         let note = match (self.source, self.items(self.source).is_empty()) {
-            (_, true) => "Memuat katalog...".to_string(),
-            (Source::Kde, _) => format!("{} aplikasi. Paket resmi Fedora, tanda tangannya diperiksa.", self.shown.len()),
-            (Source::Rust, _) => format!("{} aplikasi, semuanya terbukti menyala di Linux ARM64. Dipindai sebelum dipasang. {} lainnya disembunyikan.", self.shown.len(), self.hidden),
+            (_, true) => t("Memuat katalog...").to_string(),
+            (Source::Kde, _) => fill(t("{} aplikasi. Paket resmi Fedora, tanda tangannya diperiksa."), &[&self.shown.len()]),
+            (Source::Rust, _) => fill(t("{} aplikasi, semuanya terbukti menyala di Linux ARM64. Dipindai sebelum dipasang. {} lainnya disembunyikan."), &[&self.shown.len(), &self.hidden]),
         };
         ui.label(RichText::new(note).color(DIM).size(14.));
         let (source, shown) = (self.source, self.shown.clone());
@@ -412,7 +443,7 @@ impl Store {
             ui.painter().rect_filled(rect, 14., if r.is_pointer_button_down_on() { TILE } else { CARD });
             self.paint_icon(ui, &item, egui::Rect::from_min_size(rect.min + Vec2::new(14., 12.), Vec2::splat(48.)));
             let mut right = rect.right() - 16.;
-            if self.has(source, &item) { right = ui.painter().text(egui::pos2(right, rect.center().y), egui::Align2::RIGHT_CENTER, "terpasang", FontId::proportional(14.), GOOD).left() - 12. }
+            if self.has(source, &item) { right = ui.painter().text(egui::pos2(right, rect.center().y), egui::Align2::RIGHT_CENTER, t("terpasang"), FontId::proportional(14.), GOOD).left() - 12. }
             // Painted straight away, without nested layouts: the text itself is cached by egui between frames.
             let line = |text: &str, size: f32, color: Color32, y: f32| {
                 let mut job = egui::text::LayoutJob::simple_singleline(text.into(), FontId::proportional(size), color);
@@ -429,21 +460,21 @@ impl Store {
     fn detail(&mut self, ui: &mut Ui, source: Source, n: usize) {
         let ctx = ui.ctx().clone();
         let Some(i) = self.items(source).get(n).cloned() else { self.open = None; return };
-        if ui.button("Kembali").clicked() { self.open = None }
+        if ui.button(t("Kembali")).clicked() { self.open = None }
         ui.horizontal(|ui| { self.icon(ui, &i, 84.); ui.vertical(|ui| { ui.heading(&i.name); ui.label(RichText::new(&i.summary).color(DIM)); ui.label(RichText::new(if source == Source::Kde { "KDE & Fedora" } else { "Rustyard" }).color(ACC).size(14.)); }); });
         let has = self.has(source, &i);
         ui.horizontal(|ui| match (source, has) {
-            (Source::Kde, false) => if main_button(ui, "Pasang") { self.start(&ctx, format!("Pasang {}", i.name), Task::Install(i.pkg.clone())) },
-            (Source::Kde, true) => { if main_button(ui, "Buka") { launch("gtk-launch", &[&i.id]) } if ui.button("Hapus").clicked() { self.start(&ctx, format!("Hapus {}", i.name), Task::Remove(i.pkg.clone())) } }
-            (Source::Rust, false) => if main_button(ui, "Pasang") { self.start(&ctx, format!("Pasang {}", i.name), Task::RustInstall(i.id.clone(), false)) },
-            (Source::Rust, true) => if ui.button("Hapus").clicked() { self.start(&ctx, format!("Hapus {}", i.name), Task::RustRemove(i.id.clone())) },
+            (Source::Kde, false) => if main_button(ui, t("Pasang")) { self.start(&ctx, fill(t("Pasang {}"), &[&i.name]), Task::Install(i.pkg.clone())) },
+            (Source::Kde, true) => { if main_button(ui, t("Buka")) { launch("gtk-launch", &[&i.id]) } if ui.button(t("Hapus")).clicked() { self.start(&ctx, fill(t("Hapus {}"), &[&i.name]), Task::Remove(i.pkg.clone())) } }
+            (Source::Rust, false) => if main_button(ui, t("Pasang")) { self.start(&ctx, fill(t("Pasang {}"), &[&i.name]), Task::RustInstall(i.id.clone(), false)) },
+            (Source::Rust, true) => if ui.button(t("Hapus")).clicked() { self.start(&ctx, fill(t("Hapus {}"), &[&i.name]), Task::RustRemove(i.id.clone())) },
         });
         if source == Source::Rust {
             card(ui, |ui| ui.vertical(|ui| {
                 let mut on = self.net.contains(&i.id);
-                if switch(ui, "Izinkan internet", &mut on) { allow(&i.id, on); self.net = allowed() }
-                ui.label(RichText::new("Mati sampai Anda menyalakannya. Kunci SSH, data browser, dan dompet sandi selalu disembunyikan dari aplikasi ini.").color(DIM).size(14.));
-                if let Some(a) = self.rust_apps.iter().find(|a| a.0 == i.id) { ui.label(RichText::new(format!("Ketik di terminal: {}", a.1.join(", "))).size(14.)); }
+                if switch(ui, t("Izinkan internet"), &mut on) { allow(&i.id, on); self.net = allowed() }
+                ui.label(RichText::new(t("Mati sampai Anda menyalakannya. Kunci SSH, data browser, dan dompet sandi selalu disembunyikan dari aplikasi ini.")).color(DIM).size(14.));
+                if let Some(a) = self.rust_apps.iter().find(|a| a.0 == i.id) { ui.label(RichText::new(fill(t("Ketik di terminal: {}"), &[&a.1.join(", ")])).size(14.)); }
             }));
         }
         if source == Source::Rust && !self.shots.contains_key(&i.id) {
@@ -453,7 +484,7 @@ impl Store {
         let shots = if source == Source::Kde { i.shots.clone() } else { self.shots.get(&i.id).cloned().unwrap_or_default() };
         egui::ScrollArea::vertical().id_salt("isi").auto_shrink(false).show(ui, |ui| {
             self.slides(ui, &shots);
-            ui.add(egui::Label::new(&i.about).selectable(false).wrap()); if !i.facts.is_empty() { ui.label(RichText::new(if source == Source::Kde { format!("Paket {}, lisensi {}", i.pkg, i.facts) } else { i.facts.clone() }).color(DIM).size(14.)); } });
+            ui.add(egui::Label::new(&i.about).selectable(false).wrap()); if !i.facts.is_empty() { ui.label(RichText::new(if source == Source::Kde { fill(t("Paket {}, lisensi {}"), &[&i.pkg, &i.facts]) } else { i.facts.clone() }).color(DIM).size(14.)); } });
     }
     /// Screenshots side by side, fetched when the page is opened; swipe to see the rest.
     fn slides(&mut self, ui: &mut Ui, shots: &[String]) {
@@ -474,17 +505,17 @@ impl Store {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.label(RichText::new("KDE & Fedora").size(19.));
             match self.upgrades.clone() {
-                None => { ui.horizontal(|ui| { ui.add(egui::Spinner::new().color(ACC)); ui.label(RichText::new("Mengecek pembaruan").color(DIM)); }); }
+                None => { ui.horizontal(|ui| { ui.add(egui::Spinner::new().color(ACC)); ui.label(RichText::new(t("Mengecek pembaruan")).color(DIM)); }); }
                 Some(u) => {
                     let set: HashSet<&String> = u.iter().collect();
                     let apps: Vec<Arc<Item>> = self.kde.iter().filter(|i| set.contains(&i.pkg)).cloned().collect();
                     let mut seen = HashSet::new();
-                    for i in apps.iter().filter(|i| seen.insert(&i.pkg)) { if row(ui, &i.name, "Perbarui", false) { self.start(&ctx, format!("Perbarui {}", i.name), Task::Upgrade(i.pkg.clone())) } }
-                    if u.is_empty() { ui.label(RichText::new("Semua sudah terbaru.").color(DIM)); } else {
+                    for i in apps.iter().filter(|i| seen.insert(&i.pkg)) { if row(ui, &i.name, t("Perbarui"), false) { self.start(&ctx, fill(t("Perbarui {}"), &[&i.name]), Task::Upgrade(i.pkg.clone())) } }
+                    if u.is_empty() { ui.label(RichText::new(t("Semua sudah terbaru.")).color(DIM)); } else {
                         card(ui, |ui| ui.vertical(|ui| {
-                            ui.label(format!("{} paket sistem punya versi baru", u.len()));
-                            ui.label(RichText::new("Versi sistem di tablet ini sengaja dikunci karena sudah diuji. Memperbarui semuanya bisa membuat desktop tidak jalan. Cadangkan dulu data Anda.").color(YELLOW).size(14.));
-                            if ui.button("Lihat dan perbarui semua").clicked() { self.start(&ctx, "Perbarui seluruh sistem".into(), Task::UpgradeAll) }
+                            ui.label(fill(t("{} paket sistem punya versi baru"), &[&u.len()]));
+                            ui.label(RichText::new(t("Versi sistem di tablet ini sengaja dikunci karena sudah diuji. Memperbarui semuanya bisa membuat desktop tidak jalan. Cadangkan dulu data Anda.")).color(YELLOW).size(14.));
+                            if ui.button(t("Lihat dan perbarui semua")).clicked() { self.start(&ctx, t("Perbarui seluruh sistem").into(), Task::UpgradeAll) }
                         }));
                     }
                 }
@@ -492,8 +523,8 @@ impl Store {
             ui.add_space(12.);
             ui.label(RichText::new("Rustyard").size(19.));
             let newer: Vec<_> = self.rust_apps.iter().filter(|a| a.2.is_some()).cloned().collect();
-            for (id, _, v) in &newer { if row(ui, id, &format!("{}, pindai lalu perbarui", v.as_deref().unwrap_or("")), false) { self.start(&ctx, format!("Perbarui {id}"), Task::RustUpgrade(id.clone())) } }
-            if newer.is_empty() { ui.label(RichText::new(if self.rust_apps.is_empty() { "Belum ada aplikasi Rustyard yang terpasang." } else { "Semua sudah terbaru." }).color(DIM)); }
+            for (id, _, v) in &newer { if row(ui, id, &fill(t("{}, pindai lalu perbarui"), &[&v.as_deref().unwrap_or("")]), false) { self.start(&ctx, fill(t("Perbarui {}"), &[id]), Task::RustUpgrade(id.clone())) } }
+            if newer.is_empty() { ui.label(RichText::new(if self.rust_apps.is_empty() { t("Belum ada aplikasi Rustyard yang terpasang.") } else { t("Semua sudah terbaru.") }).color(DIM)); }
         });
     }
     fn job(&mut self, ctx: &egui::Context) {
@@ -504,39 +535,39 @@ impl Store {
             ui.heading(&j.title);
             if !j.started {
                 match &j.plan {
-                    None => { ui.horizontal(|ui| { ui.add(egui::Spinner::new().color(ACC)); ui.label("Menghitung perubahan"); }); }
-                    Some(t) => {
-                        let (new, up, gone, size) = parse_plan(t);
+                    None => { ui.horizontal(|ui| { ui.add(egui::Spinner::new().color(ACC)); ui.label(t("Menghitung perubahan")); }); }
+                    Some(plan) => {
+                        let (new, up, gone, size) = parse_plan(plan);
                         let wanted = if let Task::Remove(p) | Task::RemoveOnly(p) = &j.task { Some(p) } else { None };
                         let extra: Vec<&String> = gone.iter().filter(|g| Some(*g) != wanted).collect();
-                        if new.is_empty() && up.is_empty() && gone.is_empty() { ui.label(RichText::new(t.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("Tidak ada yang perlu diubah.")).color(YELLOW)); } else {
-                            if !new.is_empty() { ui.label(format!("{} paket dipasang{}", new.len(), if size.is_empty() { String::new() } else { format!(", unduhan {size}") })); }
-                            if !up.is_empty() { ui.label(RichText::new(format!("{} paket sistem ikut berganti versi: {}", up.len(), short(&up))).color(YELLOW)); }
-                            if !extra.is_empty() { ui.label(RichText::new(format!("{} paket lain IKUT TERHAPUS: {}", extra.len(), short(&extra))).color(RED)); }
-                            if main_button(ui, if extra.is_empty() && up.is_empty() { "Lanjutkan" } else { "Saya mengerti, lanjutkan" }) { go = true }
+                        if new.is_empty() && up.is_empty() && gone.is_empty() { ui.label(RichText::new(plan.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or(t("Tidak ada yang perlu diubah."))).color(YELLOW)); } else {
+                            if !new.is_empty() { ui.label(if size.is_empty() { fill(t("{} paket dipasang"), &[&new.len()]) } else { fill(t("{} paket dipasang, unduhan {}"), &[&new.len(), &size]) }); }
+                            if !up.is_empty() { ui.label(RichText::new(fill(t("{} paket sistem ikut berganti versi: {}"), &[&up.len(), &short(&up)])).color(YELLOW)); }
+                            if !extra.is_empty() { ui.label(RichText::new(fill(t("{} paket lain IKUT TERHAPUS: {}"), &[&extra.len(), &short(&extra)])).color(RED)); }
+                            if main_button(ui, if extra.is_empty() && up.is_empty() { t("Lanjutkan") } else { t("Saya mengerti, lanjutkan") }) { go = true }
                         }
                     }
                 }
             } else {
-                egui::ScrollArea::vertical().max_height(300.).stick_to_bottom(true).show(ui, |ui| for l in &j.log { ui.label(RichText::new(l).size(14.).color(if l.contains('✗') || l.starts_with("DITOLAK") || l.starts_with("BAHAYA") { RED } else if l.trim_start().starts_with('!') { YELLOW } else if l.contains('✓') { GOOD } else { FG })); });
+                egui::ScrollArea::vertical().max_height(300.).stick_to_bottom(true).show(ui, |ui| for l in &j.log { ui.label(RichText::new(bahasa::scanner(l)).size(14.).color(if l.contains('✗') || l.starts_with("DITOLAK") || l.starts_with("BAHAYA") { RED } else if l.trim_start().starts_with('!') { YELLOW } else if l.contains('✓') { GOOD } else { FG })); });
                 match (j.code, &j.task) {
-                    (None, _) => { ui.horizontal(|ui| { ui.add(egui::Spinner::new().color(ACC)); ui.label(if matches!(j.task, Task::RustInstall(..) | Task::RustUpgrade(_)) { "Memindai di karantina, sekitar setengah menit. Kalau lolos langsung terpasang." } else { "Bekerja" }); }); }
-                    (Some(0), _) => { ui.label(RichText::new("Selesai").color(GOOD).size(18.)); }
-                    (Some(1), Task::RustInstall(id, false)) => { ui.label(RichText::new("Isinya mencurigakan, jadi tidak dipasang otomatis. Baca dulu sebelum memutuskan.").color(YELLOW)); if ui.button("Tetap pasang").clicked() { sure = Some(Task::RustInstall(id.clone(), true)) } }
-                    (Some(2), Task::RustInstall(..) | Task::RustUpgrade(_)) => { ui.label(RichText::new("Ditolak pemindai. Tidak ada yang dipasang.").color(RED)); }
-                    (Some(126 | 127), _) => { ui.label(RichText::new("Dibatalkan: izin admin tidak diberikan.").color(YELLOW)); }
-                    (Some(c), _) => { ui.label(RichText::new(format!("Gagal (kode {c}).")).color(RED)); }
+                    (None, _) => { ui.horizontal(|ui| { ui.add(egui::Spinner::new().color(ACC)); ui.label(if matches!(j.task, Task::RustInstall(..) | Task::RustUpgrade(_)) { t("Memindai di karantina, sekitar setengah menit. Kalau lolos langsung terpasang.") } else { t("Bekerja") }); }); }
+                    (Some(0), _) => { ui.label(RichText::new(t("Selesai")).color(GOOD).size(18.)); }
+                    (Some(1), Task::RustInstall(id, false)) => { ui.label(RichText::new(t("Isinya mencurigakan, jadi tidak dipasang otomatis. Baca dulu sebelum memutuskan.")).color(YELLOW)); if ui.button(t("Tetap pasang")).clicked() { sure = Some(Task::RustInstall(id.clone(), true)) } }
+                    (Some(2), Task::RustInstall(..) | Task::RustUpgrade(_)) => { ui.label(RichText::new(t("Ditolak pemindai. Tidak ada yang dipasang.")).color(RED)); }
+                    (Some(126 | 127), _) => { ui.label(RichText::new(t("Dibatalkan: izin admin tidak diberikan.")).color(YELLOW)); }
+                    (Some(c), _) => { ui.label(RichText::new(fill(t("Gagal (kode {})."), &[&c])).color(RED)); }
                 }
             }
             // While something is being changed the window stays; closing it would not stop the work.
-            if (!j.started || j.code.is_some()) && ui.button("Tutup").clicked() { close = true }
+            if (!j.started || j.code.is_some()) && ui.button(t("Tutup")).clicked() { close = true }
         });
         if close { self.job = None } else if go { self.go(ctx) } else if let Some(t) = sure { if let Some(j) = &mut self.job { j.task = t } self.go(ctx) }
     }
 }
 const BASE: &str = "uke-kde-plasma-meta";
 fn without_base(pkg: &str, gone: &[String]) -> Option<String> { (pkg != BASE && gone.len() == 2 && gone.iter().any(|g| g == pkg) && gone.iter().any(|g| g == BASE)).then(|| pkg.into()) }
-fn short<T: AsRef<str>>(v: &[T]) -> String { let mut s = v.iter().take(12).map(AsRef::as_ref).collect::<Vec<_>>().join(", "); if v.len() > 12 { s += &format!(", dan {} lagi", v.len() - 12) } s }
+fn short<T: AsRef<str>>(v: &[T]) -> String { let mut s = v.iter().take(12).map(AsRef::as_ref).collect::<Vec<_>>().join(", "); if v.len() > 12 { s = fill(t("{}, dan {} lagi"), &[&s, &(v.len() - 12)]) } s }
 fn main_button(ui: &mut Ui, label: &str) -> bool { ui.add(egui::Button::new(RichText::new(label).color(Color32::WHITE)).fill(ACC)).clicked() }
 
 impl eframe::App for Store {
@@ -554,11 +585,11 @@ impl eframe::App for Store {
             let mut go = None;
             if entry(ui, "KDE & Fedora", self.source == Source::Kde && self.view != View::Updates, 50.) { go = Some((Source::Kde, View::Browse)) }
             if entry(ui, "Rustyard", self.source == Source::Rust && self.view != View::Updates, 50.) { go = Some((Source::Rust, View::Browse)) }
-            if entry(ui, "Pembaruan", self.view == View::Updates, 50.) { go = Some((self.source, View::Updates)) }
+            if entry(ui, t("Pembaruan"), self.view == View::Updates, 50.) { go = Some((self.source, View::Updates)) }
             if let Some((s, v)) = go { if s != self.source { self.cat = 0; self.search.clear() } (self.source, self.view, self.open) = (s, v, None) }
             ui.add_space(6.);
             if self.view != View::Updates {
-                if entry(ui, "Terpasang", self.view == View::Installed, 40.) { (self.view, self.open) = (View::Installed, None) }
+                if entry(ui, t("Terpasang"), self.view == View::Installed, 40.) { (self.view, self.open) = (View::Installed, None) }
                 egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| for (n, (label, _)) in self.cats().iter().enumerate() { if entry(ui, label, self.view == View::Browse && self.cat == n, 40.) { (self.view, self.cat, self.open) = (View::Browse, n, None) } });
             }
         });

@@ -41,14 +41,27 @@ pub fn minimized(text: &str) -> Vec<(String, String)> {
     v
 }
 
+/// Same rule as in pengaturan/src/bahasa.rs: the own choice, then the system.
+pub fn english() -> bool {
+    let home = env::var("HOME").unwrap_or_default();
+    let chosen = fs::read_to_string(format!("{home}/.config/aocsyslabs/bahasa")).unwrap_or_default();
+    if ["id", "en"].contains(&chosen.trim()) { return chosen.trim() == "en" }
+    let file = fs::read_to_string(format!("{home}/.config/plasma-localerc")).unwrap_or_default();
+    let kde = ["LANGUAGE=", "LANG="].iter().find_map(|k| file.lines().find_map(|l| l.strip_prefix(k)).filter(|v| !v.is_empty())).map(String::from);
+    !kde.or_else(|| ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|v| env::var(v).ok()).find(|v| !v.is_empty())).unwrap_or_default().starts_with("id")
+}
+
 pub struct Time { pub clock: String, pub long: String, pub short: String }
-pub fn time() -> Time {
+pub fn time(english: bool) -> Time {
+    const DAY_EN: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const MONTH_EN: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const DAY: [&str; 7] = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     const MONTH: [&str; 12] = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     // SAFETY: both calls only write to the two locals passed by pointer.
     let t = unsafe { let now = libc::time(std::ptr::null_mut()); let mut t: libc::tm = std::mem::zeroed(); libc::localtime_r(&now, &mut t); t };
-    let (d, m) = (DAY[t.tm_wday as usize % 7], MONTH[t.tm_mon as usize % 12]);
-    Time { clock: format!("{:02}.{:02}", t.tm_hour, t.tm_min), long: format!("{d}, {} {m}", t.tm_mday), short: format!("{d}, {} {}", t.tm_mday, &m[..3]) }
+    let (d, m) = if english { (DAY_EN[t.tm_wday as usize % 7], MONTH_EN[t.tm_mon as usize % 12]) } else { (DAY[t.tm_wday as usize % 7], MONTH[t.tm_mon as usize % 12]) };
+    let dot = if english { ':' } else { '.' };
+    Time { clock: format!("{:02}{dot}{:02}", t.tm_hour, t.tm_min), long: format!("{d}, {} {m}", t.tm_mday), short: format!("{d}, {} {}", t.tm_mday, &m[..3]) }
 }
 
 fn first(dir: &str, test: impl Fn(&Path) -> bool) -> Option<PathBuf> { fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| test(p)) }

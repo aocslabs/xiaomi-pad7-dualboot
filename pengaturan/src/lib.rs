@@ -1,4 +1,5 @@
 //! Looks and small helpers shared by uke-pengaturan and AocStore.
+pub mod bahasa;
 use eframe::egui::{self, Align, Color32, CornerRadius, FontData, FontFamily, FontId, Layout, Margin, RichText, Sense, Stroke, TextStyle, TextureHandle, Ui, Vec2};
 use std::{collections::{HashMap, VecDeque}, env, fs, io::Write, path::PathBuf, process::{Command, Stdio}, sync::{mpsc, Arc}, time::Instant};
 
@@ -20,7 +21,7 @@ pub fn attempt(cmd: &str, args: &[&str], input: Option<&str>) -> Result<(), Stri
     let o = c.wait_with_output().map_err(|e| e.to_string())?;
     if o.status.success() { return Ok(()) }
     let all = String::from_utf8_lossy(&o.stderr).into_owned() + &String::from_utf8_lossy(&o.stdout);
-    Err(all.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("gagal tanpa keterangan").trim().to_string())
+    Err(all.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or(bahasa::t("gagal tanpa keterangan")).trim().to_string())
 }
 pub fn launch(cmd: &str, args: &[&str]) { let _ = Command::new("setsid").arg("-f").arg(cmd).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status(); }
 

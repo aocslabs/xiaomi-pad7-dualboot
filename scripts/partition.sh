@@ -3,6 +3,7 @@
 # usage: partition.sh BACKUP_DIR PLAN_DIR ERASE-ANDROID-DATA
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
+command -v cygpath > /dev/null || cygpath() { echo "$2"; }   # only Git Bash has it and needs it
 bak=$1 plan=$2; [[ ${3-} == ERASE-ANDROID-DATA ]]
 root() { adb shell "su -c '$1'" | tr -d '\r'; }
 hash() { sha256sum < "$1" | cut -d' ' -f1; }

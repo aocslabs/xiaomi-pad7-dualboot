@@ -1,6 +1,6 @@
-## Yang berubah
+## What changed
 
-## Sudah diuji
+## Tested
 
-- [ ] Di PC
-- [ ] Di tablet (tulis model dan versi ROM)
+- [ ] On a PC
+- [ ] On the tablet (write the model and ROM version)

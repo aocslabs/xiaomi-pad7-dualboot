@@ -6,8 +6,7 @@ pub struct Hit { pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub act: Act }
 #[derive(Default)]
 pub struct State {
     pub time: Option<Time>, pub battery: Option<(u32, bool)>, pub wifi: bool, pub memory: (f32, f32), pub spaces: Vec<i32>, pub space: i32, pub title: String, pub small: Vec<(String, String)>,
-    pub apps: Vec<App>, pub page: usize, pub volume: f32, pub bright: f32, pub bluetooth: bool, pub armed: Option<Act>,
-    pub shift: bool, pub ctrl: bool, pub symbols: bool, pub pressed: Option<Act>,
+    pub apps: Vec<App>, pub page: usize, pub volume: f32, pub bright: f32, pub bluetooth: bool, pub english: bool, pub buttons: String, pub armed: Option<Act>,
 }
 pub const DOCK: [(&str, &str); 6] = [("system-file-manager", "dolphin"), ("internet-web-browser", "firefox"), ("utilities-terminal", "foot"), ("aocstore", "aocstore"), ("preferences-system", "uke-pengaturan"), ("", "")];
 
@@ -31,10 +30,6 @@ fn glyph(name: &str) -> &'static str {
         "restart" => "M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5",
         "off" => "M12 3v9M6.5 7a8 8 0 1 0 11 0",
         "full" => "M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z",
-        "left" => "M20 12H4M10 6l-6 6 6 6",
-        "right" => "M4 12h16M14 6l6 6-6 6",
-        "down" => "M5 9l7 7 7-7",
-        "back" => "M9 5h12v14H9l-6-7ZM12 9.5l5 5M17 9.5l-5 5",
         "chip" => "M7 7h10v10H7ZM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
         _ => "M5 5h5v5H5ZM14 5h5v5h-5ZM5 14h5v5H5ZM14 14h5v5h-5Z",
     }
@@ -94,20 +89,11 @@ impl Page {
 pub const PER_PAGE: (usize, usize) = (6, 4);
 pub fn pages(n: usize) -> usize { n.div_ceil(PER_PAGE.0 * PER_PAGE.1).max(1) }
 
-/// Keys are typed as they are; a leading ^ marks a named key.
-fn key_rows(symbols: bool) -> [Vec<&'static str>; 4] {
-    let split = |s: &'static str| s.split(' ').collect::<Vec<_>>();
-    if symbols {
-        [split("1 2 3 4 5 6 7 8 9 0"), split("@ # $ % & - + ( ) ="), split("^Shift * \" ' : ; ! ? ^BackSpace"), split("^abc ^Ctrl ^Escape ^Tab ~ ^space _ \\ | ^Return ^hide")]
-    } else {
-        [split("q w e r t y u i o p"), split("a s d f g h j k l"), split("^Shift z x c v b n m ^BackSpace"), split("^abc ^Ctrl ^Escape ^Tab / ^space . ^Left ^Right ^Return ^hide")]
-    }
-}
-
 pub fn view(kind: Kind, w: f32, h: f32, s: &State, logo: &str) -> (String, Vec<Hit>, Vec<Image>) {
     let mut p = Page::new(w, h);
     let empty = Time { clock: String::new(), long: String::new(), short: String::new() };
     let t = s.time.as_ref().unwrap_or(&empty);
+    let say = |id: &'static str, en: &'static str| if s.english { en } else { id };
     match kind {
         Kind::Wall => p.hit(0., 0., w, h, Act::Dismiss),
         Kind::Clock => {
@@ -129,8 +115,9 @@ pub fn view(kind: Kind, w: f32, h: f32, s: &State, logo: &str) -> (String, Vec<H
             }
             if !s.title.is_empty() {
                 for (icon, act) in [("min", Act::Minimize), ("max", Act::Maximize), ("x", Act::Close)] {
-                    p.rect(x + 3., m - 15., 38., 30., 10., "#5A2C96");
-                    p.glyph(x + 22., m, 17., "#fff", icon);
+                    // the styles of Pengaturan > Tampilan, as on KDE
+                    let dot = match (s.buttons.as_str(), icon) { ("AocTitik", "min") => "#FFCB6B", ("AocTitik", "max") => "#62E6A8", ("AocTitik", _) => "#FF6B8B", ("AocUngu", "min") => "#8A5AD0", ("AocUngu", "max") => "#A94CF0", ("AocUngu", _) => "#D9A0FF", _ => "" };
+                    if dot.is_empty() { p.glyph(x + 22., m, 17., "#fff", icon) } else { p.rect(x + 14., m - 8., 16., 16., 8., dot) }
                     p.hit(x, 0., 44., h, act);
                     x += 44.;
                 }
@@ -206,48 +193,16 @@ pub fn view(kind: Kind, w: f32, h: f32, s: &State, logo: &str) -> (String, Vec<H
             let at = |i: usize| x + i as f32 * (bw + 10.);
             p.button(at(0), 136., bw, "wifi", "Wi-Fi", s.wifi, Act::Wifi);
             p.button(at(1), 136., bw, "bt", "Bluetooth", s.bluetooth, Act::Bluetooth);
-            p.button(at(2), 136., bw, "full", "Mode penuh", false, Act::Full);
-            let sure = |a: Act, label: &'static str| if s.armed.as_ref() == Some(&a) { "Yakin?" } else { label };
+            p.button(at(2), 136., bw, "full", say("Mode penuh", "Full mode"), false, Act::Full);
+            let sure = |a: Act, label: &'static str| if s.armed.as_ref() == Some(&a) { say("Yakin?", "Sure?") } else { label };
             // No lock button: neither lock screen has an on-screen keyboard yet (issue #25).
-            p.button(at(0), 210., bw, "exit", sure(Act::Exit, "Keluar"), s.armed == Some(Act::Exit), Act::Exit);
-            p.button(at(1), 210., bw, "restart", sure(Act::Reboot, "Mulai ulang"), s.armed == Some(Act::Reboot), Act::Reboot);
-            p.button(at(2), 210., bw, "off", sure(Act::Off, "Matikan"), s.armed == Some(Act::Off), Act::Off);
+            p.button(at(0), 210., bw, "exit", sure(Act::Exit, say("Keluar", "Log out")), s.armed == Some(Act::Exit), Act::Exit);
+            p.button(at(1), 210., bw, "restart", sure(Act::Reboot, say("Mulai ulang", "Restart")), s.armed == Some(Act::Reboot), Act::Reboot);
+            p.button(at(2), 210., bw, "off", sure(Act::Off, say("Matikan", "Power off")), s.armed == Some(Act::Off), Act::Off);
             p.text(x + 4., 306., 14., 700, "start", FG, "RAM");
-            p.text(w - x - 4., 306., 14., 700, "end", FG, &format!("{:.1} dari {:.1} GB", s.memory.0, s.memory.1));
+            p.text(w - x - 4., 306., 14., 700, "end", FG, &format!("{:.1} {} {:.1} GB", s.memory.0, say("dari", "of"), s.memory.1));
             p.rect(x, 316., iw, 8., 4., "#3A1C62");
             p.rect(x, 316., iw * (s.memory.0 / s.memory.1.max(0.1)).min(1.), 8., 4., ACC);
-        }
-        Kind::Keys => {
-            p.rect(0., 0., w, h, 0., "#18121E");
-            p.rect(0., 0., w, 1.5, 0., "url(#e)");
-            let rh = (h - 10.) / 4.;
-            let size = |k: &str| match k { "^space" => 4., "^Return" | "^abc" | "^Shift" | "^BackSpace" => 1.6, _ => 1.0f32 };
-            for (r, keys) in key_rows(s.symbols).iter().enumerate() {
-                let total: f32 = if r < 2 { 10. } else { keys.iter().map(|k| size(k)).sum() };
-                let unit = (w - 12.) / total;
-                let mut x = 6. + if r < 2 { (total - keys.len() as f32) * unit / 2. } else { 0. };
-                for k in keys {
-                    let (kw, y) = (size(k) * unit, 6. + r as f32 * rh);
-                    let act = Act::Key(k.to_string());
-                    let named = k.strip_prefix('^');
-                    let on = s.pressed.as_ref() == Some(&act) || (*k == "^Shift" && s.shift) || (*k == "^Ctrl" && s.ctrl) || (*k == "^abc" && s.symbols);
-                    p.rect(x + 3., y + 3., kw - 6., rh - 6., 11., if on { ACC } else if named.is_some() { "#2E164E" } else { "#3A2752" });
-                    let (cx, cy) = (x + kw / 2., y + rh / 2.);
-                    if let Some(g) = match *k { "^Left" => Some("left"), "^Right" => Some("right"), "^hide" => Some("down"), "^BackSpace" => Some("back"), _ => None } {
-                        p.glyph(cx, cy, 23., FG, g)
-                    } else {
-                        let label = match named {
-                            Some("abc") => if s.symbols { "abc" } else { "?123" }.to_string(),
-                            Some("Escape") => "Esc".into(), Some("Return") => "Enter".into(), Some("space") => "Spasi".into(),
-                            Some(n) => n.into(),
-                            None => if s.shift { k.to_uppercase() } else { k.to_string() },
-                        };
-                        p.text(cx, cy + 7., if named.is_some() { 16. } else { 21. }, 700, "middle", FG, &label)
-                    }
-                    p.hit(x, y, kw, rh, act);
-                    x += kw;
-                }
-            }
         }
     }
     p.out.push_str("</svg>");
@@ -262,9 +217,8 @@ mod tests {
     fn surfaces() {
         let mut s = State { title: "<b>&\"x".into(), small: vec![("0x1".into(), "<&".into()); 9], spaces: vec![1, 2], space: 2, battery: Some((7, false)), memory: (1., 7.), armed: Some(Act::Off), ..Default::default() };
         s.apps = (0..50).map(|i| App { name: format!("App <{i}>"), exec: "x".into(), icon: None }).collect();
-        for (kind, w, h) in [(Kind::Wall, 1600., 1068.), (Kind::Clock, 300., 140.), (Kind::Bar, 1584., 46.), (Kind::Bar, 1052., 46.), (Kind::Dock, 472., 88.), (Kind::Menu, 1020., 660.), (Kind::Panel, 400., 344.), (Kind::Keys, 1600., 310.)] {
-            for symbols in [false, true] {
-                s.symbols = symbols;
+        for (kind, w, h) in [(Kind::Wall, 1600., 1068.), (Kind::Clock, 300., 140.), (Kind::Bar, 1584., 46.), (Kind::Bar, 1052., 46.), (Kind::Dock, 472., 88.), (Kind::Menu, 1020., 660.), (Kind::Panel, 400., 344.)] {
+            {
                 let (svg, hits, _) = view(kind, w, h, &s, "/none.svg");
                 resvg::usvg::Tree::from_str(&svg, &Default::default()).unwrap_or_else(|e| panic!("{kind:?}: {e}"));
                 assert!(hits.iter().all(|a| a.w > 0. && a.x >= -1. && a.x + a.w <= w + 9. && a.y + a.h <= h + 1.), "{kind:?}");

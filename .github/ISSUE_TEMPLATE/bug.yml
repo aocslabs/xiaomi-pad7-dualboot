@@ -1,31 +1,31 @@
-name: Laporan masalah
-description: Sesuatu tidak berjalan seperti yang tertulis
+name: Bug report
+description: Something does not work as documented
 labels: [bug]
 body:
   - type: textarea
     id: masalah
     attributes:
-      label: Apa yang terjadi
-      description: Tulis juga apa yang seharusnya terjadi.
+      label: What happened
+      description: Also write what should have happened.
     validations:
       required: true
   - type: textarea
     id: langkah
     attributes:
-      label: Langkah untuk mengulang
+      label: Steps to reproduce
     validations:
       required: true
   - type: dropdown
     id: bagian
     attributes:
-      label: Bagian
-      options: [Menu boot, Nyala atau kernel, Hyprland atau Quickshell, Android atau modul Magisk, Skrip build, Dokumentasi, Lainnya]
+      label: Area
+      options: [Boot menu, Boot or kernel, Hyprland or Quickshell, Android or Magisk module, Build scripts, Documentation, Other]
     validations:
       required: true
   - type: input
     id: perangkat
     attributes:
-      label: Model tablet, versi ROM, dan commit repo
+      label: Tablet model, ROM version, and repo commit
       placeholder: 2410CRP4CG, OS3.0.304.0.WOZIDXM, abc1234
     validations:
       required: true
@@ -33,5 +33,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: Hapus nomor seri, alamat MAC, nama Wi-Fi, dan data pribadi lain sebelum menempel.
+      description: Remove serial numbers, MAC addresses, Wi-Fi names, and other personal data before pasting.
       render: text

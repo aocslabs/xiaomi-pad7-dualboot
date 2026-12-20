@@ -17,11 +17,11 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("QT_QPA_PLATFORMTHEME", "kde") -- colours, icons and font that uke-kde-rice set
 
--- Blur from Pengaturan > Jendela: mode (off, some, all), opacity in percent, window classes
-local blur, level, classes = "off", 85, ""
+-- Blur from Pengaturan > Tampilan: mode (off, some, all), opacity in percent, window classes, strength 1 to 10
+local blur, level, classes, strength = "off", 85, "", 5
 local b = io.open((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/aocsyslabs/blur")
 if b then
-    blur, level, classes = b:read("*l") or "off", tonumber(b:read("*l") or "") or 85, b:read("*l") or ""
+    blur, level, classes, strength = b:read("*l") or "off", tonumber(b:read("*l") or "") or 85, b:read("*l") or "", tonumber(b:read("*l") or "") or 5
     b:close()
 end
 if blur == "all" then hl.window_rule({ match = { class = ".*" }, opacity = level / 100 }) end
@@ -45,7 +45,7 @@ hl.config({
     general = { gaps_in = 4, gaps_out = 8, border_size = 2, layout = "dwindle", resize_on_border = true,
         extend_border_grab_area = 24,
         col = { active_border = "rgba(ae3dfbee)", inactive_border = "rgba(4b1e8699)" } },
-    decoration = { rounding = 12, shadow = { enabled = false }, blur = { enabled = blur ~= "off", size = 6, passes = 2 } }, -- off by default: battery
+    decoration = { rounding = 12, shadow = { enabled = false }, blur = { enabled = blur ~= "off", size = strength + 1, passes = strength > 4 and 3 or 2 } }, -- off by default: battery
     dwindle = { preserve_split = true },
     misc = { disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0,
         -- true would undo uke-power-key: releasing the button already counts as a key event.

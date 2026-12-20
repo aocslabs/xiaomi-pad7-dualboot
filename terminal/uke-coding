@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# One command to finish a coding setup: RSCode (VS Code in Rust) through the scanner, and Claude Code from its maker.
+# The compilers are already part of the system. Claude Code may not be redistributed, so it is fetched here, not shipped.
+set -eu
+[[ $EUID -ne 0 ]] || { echo "uke-coding: run this as your own user, not as root" >&2; exit 1; }
+if [[ ! -e $HOME/.local/share/aocstore/bin/rscode ]]; then
+    uke-pindai pasang rscode && aocstore rapikan || echo "uke-coding: RSCode was not installed, see above" >&2
+fi
+if [[ ! -x $HOME/.local/bin/claude ]]; then
+    f=$(mktemp); trap 'rm -f "$f"' EXIT
+    curl -fsSL --proto '=https' https://claude.ai/install.sh -o "$f" && bash "$f"
+fi
+for c in gcc clang rustc cargo go python3 node java zig php lua cmake claude; do
+    command -v "$c" > /dev/null || [[ -x $HOME/.local/bin/$c ]] && echo "ok      $c" || echo "missing $c"
+done

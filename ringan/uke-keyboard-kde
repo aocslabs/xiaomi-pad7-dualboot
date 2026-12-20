@@ -1,0 +1,6 @@
+#!/bin/sh
+# KWin starts this. The lock screen needs a keyboard to type the password, so if ours does not run, the previous one does.
+started=$(date +%s)
+/usr/local/bin/uke-keyboard && exit 0
+[ $(($(date +%s) - started)) -ge 5 ] && exit 1 # it did run; KWin starts it again
+for k in uke-plasma-keyboard-rs plasma-keyboard; do command -v $k > /dev/null && exec $k; done

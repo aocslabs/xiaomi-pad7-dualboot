@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Keyboard TuxMetal
+Comment=Keyboard layar untuk KDE dan Hyprland
+Exec=/usr/local/bin/uke-keyboard-kde
+Icon=input-keyboard-virtual
+NoDisplay=true
+X-KDE-Wayland-VirtualKeyboard=true
+X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input

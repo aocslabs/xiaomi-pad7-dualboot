@@ -1,24 +1,24 @@
-# Desain Project Aocsyslabs
+# Project Aocsyslabs design
 
-Buka [`aocsyslabs.figcraft`](aocsyslabs.figcraft) dengan [FigCraft](https://github.com/storytold/figcraft). Semua layar tersedia dalam bahasa Indonesia dan Inggris.
+Open [`aocsyslabs.figcraft`](aocsyslabs.figcraft) with [FigCraft](https://github.com/storytold/figcraft). All screens are available in Indonesian and English.
 
-| Bagian | Status |
+| Part | Status |
 |---|---|
-| Menu boot | **Sudah jadi** dan berjalan di tablet ([kode](../bootmenu)) |
-| Fastfetch, layar boot, nama sistem | **Sudah jadi** ([berkas](../branding)) |
-| Installer PC, APK, dan Termux | Baru desain, aplikasinya belum ada |
+| Boot menu | **Done** and running on the tablet ([code](../bootmenu)) |
+| Fastfetch, boot screen, system name | **Done** ([files](../branding)) |
+| PC, APK, and Termux installers | Design only, the apps do not exist yet |
 
-![Pilihan installer](pratinjau/pilihan-installer.png)
+![Installer choice](pratinjau/pilihan-installer.png)
 
-| Pratinjau | |
+| Preview | |
 |---|---|
-| Installer PC | [Indonesia](pratinjau/installer-pc.png), [English](pratinjau/installer-pc-english.png) |
-| Installer APK | [Indonesia](pratinjau/installer-apk.png), [English](pratinjau/installer-apk-english.png) |
-| Installer Termux | [Indonesia](pratinjau/installer-termux.png) |
-| Alasan gagal | [Tabel](pratinjau/alasan-gagal.png) |
+| PC installer | [Indonesian](pratinjau/installer-pc.png), [English](pratinjau/installer-pc-english.png) |
+| APK installer | [Indonesian](pratinjau/installer-apk.png), [English](pratinjau/installer-apk-english.png) |
+| Termux installer | [Indonesian](pratinjau/installer-termux.png) |
+| Failure reasons | [Table](pratinjau/alasan-gagal.png) |
 
-Warna: hitam, putih, dan ungu logo `#4C019A`. Di atas hitam, logo memakai kotak putih. Di terminal, ungunya `#9A55F5` supaya terbaca.
+Colors: black, white, and the logo purple `#4C019A`. On black, the logo sits in a white box. In the terminal, the purple is `#9A55F5` so it stays readable.
 
-Folder [`skrip/`](skrip) berisi skrip Python yang menggambar semua layar lewat `figcraft-cli mcp --attach`.
+The [`skrip/`](skrip) folder holds the Python scripts that draw all the screens through `figcraft-cli mcp --attach`.
 
-Logo GitHub adalah merek milik GitHub dan dipakai hanya untuk menautkan profil.
+The GitHub logo is a trademark of GitHub and is used only to link to the profile.

@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Panduan pemulihan
-    url: https://github.com/aocslabs/xiaomi-pad7-dualboot/blob/main/docs/PEMULIHAN.md
-    about: Tablet tidak menyala? Baca ini dulu.
+  - name: Recovery guide
+    url: https://github.com/aocslabs/tuxmetal/blob/main/docs/RECOVERY.md
+    about: Tablet does not boot? Read this first.

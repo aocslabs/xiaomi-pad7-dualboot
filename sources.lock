@@ -11,3 +11,4 @@ serpantinum-core https://github.com/ilyamiro/serpantinum-core c1806f65485db010c4
 serpantinum-gamma https://github.com/ilyamiro/serpantinum-gamma 4acde27479f85bb92a60439ac74241450f886139
 serpantinum-audio https://github.com/ilyamiro/serpantinum-audio 7b348744f0ff5e3a065e1c43e7b262c22c84d82a
 matugen https://github.com/InioX/matugen bb27a35d7f9e0f57cf638703f3d8e3182aed0304
+rustyard https://github.com/rustyardorg/rustyard/releases/download/v0.39.3/rustyard-0.39.3-1.aarch64.rpm f85e48a9f2dc765aba0ed11509f4069f736074d54ad00863d9818aa560c77256

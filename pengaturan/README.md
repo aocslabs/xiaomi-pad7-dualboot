@@ -1,41 +1,41 @@
-# Pengaturan dan AocStore
+# Settings and AocStore
 
-Dua aplikasi Rust dari satu kode.
+Two Rust apps from one codebase.
 
 ## AocStore
 
 | KDE & Fedora | Rustyard |
 |---|---|
-| ![Katalog KDE & Fedora](../docs/potret/aocstore-kde.jpg) | ![Katalog Rustyard](../docs/potret/aocstore-rustyard.jpg) |
-| 1.166 aplikasi dari katalog resmi Fedora | 337 aplikasi yang **terbukti menyala** di Linux ARM64 menurut uji Rustyard; sisanya disembunyikan |
-| Dipasang dengan `dnf`, tanda tangannya wajib cocok | Hanya lewat [`uke-pindai`](../keamanan): karantina, virus, perilaku |
+| ![KDE & Fedora catalog](../docs/potret/aocstore-kde.jpg) | ![Rustyard catalog](../docs/potret/aocstore-rustyard.jpg) |
+| 1,166 apps from the official Fedora catalog | 337 apps that **are proven to run** on Linux ARM64 according to Rustyard's tests; the rest are hidden |
+| Installed with `dnf`, the signature must match | Only through [`uke-pindai`](../keamanan): quarantine, virus, behavior |
 
-- Kedua katalog terpisah. Halaman **Pembaruan** mengecek keduanya.
-- Sebelum ada yang berubah, rencananya ditampilkan dulu, termasuk paket lain yang ikut terhapus atau berganti versi.
-- Halaman aplikasi menampilkan gambar yang bisa digeser, diambil online dari server Fedora atau README proyeknya di GitHub.
-- Aplikasi Rustyard langsung terpasang begitu lolos pindai. Kalau isinya mencurigakan, pemasangan berhenti dan menunggu keputusan Anda.
-- Pemindaian hanya berjalan saat seseorang menekan Pasang atau Perbarui. Tidak ada yang memindai di latar.
-- Aplikasi Rustyard berjalan di dalam kurungan (`aocstore jalan`): kunci SSH, data browser, dan dompet sandi tidak terlihat, berkas startup terkunci, dan **internet mati sampai Anda mengizinkannya** per aplikasi.
+- The two catalogs are separate. The **Updates** page checks both.
+- Before anything changes, the plan is shown first, including other packages that would be removed or change version.
+- The app page shows swipeable images, fetched online from the Fedora server or the project's README on GitHub.
+- A Rustyard app is installed right after it passes the scan. If its content looks suspicious, installation stops and waits for your decision.
+- Scanning only runs when someone presses Install or Update. Nothing scans in the background.
+- Rustyard apps run inside a cage (`aocstore jalan`): SSH keys, browser data, and the password wallet are not visible, startup files are locked, and **the internet stays off until you allow it** per app.
 
-Batasnya: kurungan berlaku untuk aplikasi Rustyard yang dibuka dari menu atau dari terminal `fish`. Menjalankan `~/.local/bin/nama` secara langsung melewatinya. Dokumen di folder Anda tetap bisa dibaca aplikasi itu.
+Limits: the cage applies to Rustyard apps opened from the menu or from the `fish` terminal. Running `~/.local/bin/name` directly bypasses it. Documents in your folder can still be read by the app.
 
-## Gulir
+## Scrolling
 
-Usapan pendek terus meluncur lalu melambat, seperti di HP. Diukur dengan 8 usapan buatan per katalog di layar virtual: daftar tidak pernah diam saat jari bergerak, dan 99% frame disusun di bawah 1,5 ms (batas layar 144 Hz adalah 6,9 ms). Ulangi dengan `AOC_UJI=1 aocstore`.
+A short swipe keeps gliding, then slows down, like on a phone. Measured with 8 synthetic swipes per catalog on a virtual display: the list never stands still while the finger moves, and 99% of frames are composed in under 1.5 ms (the limit for a 144 Hz display is 6.9 ms). Repeat with `AOC_UJI=1 aocstore`.
 
-## Pengaturan
+## Settings
 
-![Halaman Tampilan](../docs/potret/pengaturan-tampilan.jpg)
+![Appearance page](../docs/potret/pengaturan-tampilan.jpg)
 
-Wi-Fi, Bluetooth, suara, layar, baterai, dan **Tampilan**: wallpaper dengan pratinjau, gaya tombol kecilkan/penuhkan/tutup, serta blur untuk semua atau aplikasi pilihan. Tab **Semua pengaturan** membuka setiap halaman Pengaturan KDE.
+Wi-Fi, Bluetooth, sound, screen, battery, and **Appearance**: wallpaper with preview, the style of the minimize/maximize/close buttons, and blur for all apps or selected ones. The **All settings** tab opens every KDE Settings page.
 
-Di Hyprland latar jendela menjadi buram. Di KDE jendela menjadi tembus pandang, dan buram hanya jika aplikasinya mendukung.
+On Hyprland the window background becomes blurred. On KDE the window becomes transparent, and blurred only if the app supports it.
 
-| | Waktu buka | RAM |
+| | Launch time | RAM |
 |---|---|---|
-| Pengaturan KDE | 1,30 dtk | 167 MB |
-| uke-pengaturan | 0,08 dtk | 44 MB |
-| Discover | 1,36 dtk | 197 MB |
-| AocStore (di layar virtual) | 0,06 dtk | 62 MB |
+| KDE Settings | 1.30 s | 167 MB |
+| uke-pengaturan | 0.08 s | 44 MB |
+| Discover | 1.36 s | 197 MB |
+| AocStore (on a virtual display) | 0.06 s | 62 MB |
 
-Belum diuji dengan perangkat nyata: menyambung ke Wi-Fi baru, memasangkan Bluetooth, dan blur di Hyprland.
+Not tested on real devices yet: connecting to a new Wi-Fi network, pairing Bluetooth, and blur on Hyprland.

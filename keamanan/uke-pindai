@@ -142,6 +142,22 @@ def check_behaviour(home, programs):
 def rustyard(*args, home=None, network=True):
     return run(sandbox(home, '/usr/bin/rustyard', *args, network=network) if home else ['rustyard', *args])
 
+def is_appimage(f):
+    with open(f, 'rb') as o: head = o.read(11)
+    return head[:4] == b'\x7fELF' and head[8:10] == b'AI'
+
+def unpack(home, programs):
+    """An AppImage is a compressed disk inside a program: neither the rules nor ClamAV see through it, and it cannot mount itself in here.
+    Returns what to try instead of each AppImage, or None when one cannot be opened."""
+    out = []
+    for n, f in enumerate(programs):
+        if not is_appimage(f): out.append(f); continue
+        run(sandbox(home, str(HOME / f.relative_to(home)), '--appimage-extract'), timeout=300)
+        inside = Path(home, '.local', f'isi-{n}')
+        if not Path(home, 'squashfs-root/AppRun').exists(): return None
+        Path(home, 'squashfs-root').rename(inside); out.append(inside / 'AppRun')
+    return out
+
 def installed_programs(home):
     return [f for f in files_in(Path(home, '.local')) if os.access(f, os.X_OK) and f.read_bytes()[:4] == b'\x7fELF']
 
@@ -166,7 +182,9 @@ def examine(app, home):
     programs = installed_programs(home)
     if r.returncode or not programs: print('  ✗ gagal diunduh ke karantina: ' + (r.stderr.strip().splitlines() or ['tidak ada program'])[-1]); return BLOCK, {}
     tree = [Path(home, '.local')]
-    second = report(check_files(tree) + check_virus(tree) + check_behaviour(home, [str(HOME / p.relative_to(home)) for p in programs]))
+    tried = unpack(home, programs)
+    if tried is None: print('  ✗ isi AppImage tidak bisa dibuka untuk diperiksa'); return BLOCK, {}
+    second = report(check_files(tree) + check_virus(tree) + check_behaviour(home, [str(HOME / p.relative_to(home)) for p in tried]))
     return (first if second == OK else second), {str(p.relative_to(home)): digest(p) for p in programs}
 
 def install(app, sure, only_check=False, update=False):

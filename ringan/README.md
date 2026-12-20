@@ -1,26 +1,26 @@
 # uke-ringan
 
-Panel desktop kecil untuk Hyprland di Pad 7, ditulis dengan Rust. Satu proses menangani wallpaper, jam, bar, dock, menu aplikasi, panel cepat, dan keyboard layar.
+A small desktop panel for Hyprland on the Pad 7, written in Rust. One process handles the wallpaper, clock, bar, dock, app menu, quick panel, and on-screen keyboard.
 
-![Mode ringan](../docs/potret/ringan-panel.jpg)
+![Light mode](../docs/potret/ringan-panel.jpg)
 
 ```bash
-uke-shell ringan     # panel ini
+uke-shell ringan     # this panel
 uke-shell penuh      # Serpantinum
 ```
 
-Pilihannya tersimpan. Xwayland (aplikasi X11 lama) mati di mode ringan dan baru berubah setelah login ulang.
+The choice is saved. Xwayland (old X11 apps) is off in light mode and only changes after logging in again.
 
-## Hasil ukur, 21 Desember 2026
+## Measurements, 21 December 2026
 
-| | Serpantinum + keyboard Qt | uke-ringan |
+| | Serpantinum + Qt keyboard | uke-ringan |
 |---|---|---|
-| Total RAM terpakai saat idle | 1.757 MB | 957-976 MB |
-| RAM program panel | sekitar 460 MB | 4 MB, sampai 22 MB setelah menu dibuka |
+| Total RAM used at idle | 1,757 MB | 957-976 MB |
+| RAM of the panel program | about 460 MB | 4 MB, up to 22 MB after the menu is opened |
 
-- Angka total diukur di sesi yang sama sesaat setelah panel diganti. Sekitar 90 MB memori layanan sistem yang tidak dipakai dipindah ke swap oleh `uke-hemat`.
-- Setelah beberapa aplikasi dibuka dan ditutup, angkanya sekitar 1.080-1.115 MB. Sekitar 110 MB di antaranya cadangan GPU yang bisa diambil kembali oleh kernel.
-- Angka setelah login baru belum diukur.
-- Waktu menggambar: menu 21 ms, keyboard 7 ms, panel cepat 5 ms. CPU saat idle: 0 tik dalam 20 detik.
+- The total figures were measured in the same session right after the panel was swapped. About 90 MB of unused system service memory was moved to swap by `uke-hemat`.
+- After a few apps were opened and closed, the figure is about 1,080-1,115 MB. About 110 MB of that is GPU reserve that the kernel can take back.
+- The figure after a fresh login has not been measured yet.
+- Drawing time: menu 21 ms, keyboard 7 ms, quick panel 5 ms. CPU at idle: 0 ticks in 20 seconds.
 
-Tidak ada tombol kunci, karena layar kunci belum punya keyboard layar.
+There is no lock button, because the lock screen has no on-screen keyboard yet.

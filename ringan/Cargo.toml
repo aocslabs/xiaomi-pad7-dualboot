@@ -9,6 +9,17 @@ description = "Small touch shell for Hyprland on the Xiaomi Pad 7: wallpaper, ba
 smithay-client-toolkit = { version = "0.19", default-features = false, features = ["calloop"] }
 resvg = { version = "0.45", default-features = false, features = ["text", "raster-images"] }
 libc = "0.2"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
+wayland-protocols-plasma = { version = "0.3", features = ["client"] }
+wayland-protocols-misc = { version = "0.3", features = ["client"] }
+
+[[bin]]
+name = "uke-ringan"
+path = "src/main.rs"
+
+[[bin]]
+name = "uke-keyboard"
+path = "src/keyboard.rs"
 
 [profile.release]
 opt-level = 3

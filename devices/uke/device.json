@@ -1,0 +1,13 @@
+{
+  "name": "Xiaomi Pad 7",
+  "soc": "Snapdragon 7+ Gen 3 (SM7675)",
+  "status": "native",
+  "storage": "128 GB",
+  "disk_bytes": [125000000000, 126500000000],
+  "tested_roms": ["OS3.0.304.0.WOZIDXM"],
+  "android_gib": 58,
+  "release": "v0.2.0-alpha.1",
+  "files": ["aocsyslabs-linux.img.gz", "aocsyslabs-boot.img", "menu-kembali-magisk.zip"],
+  "image": "aocsyslabs-linux.img",
+  "boot": "aocsyslabs-boot.img"
+}

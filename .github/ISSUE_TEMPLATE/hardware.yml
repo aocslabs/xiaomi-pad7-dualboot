@@ -1,37 +1,37 @@
-name: Hasil uji hardware
-description: Laporkan bagian tablet yang jalan atau tidak jalan di Linux
+name: Hardware test result
+description: Report a tablet part that works or does not work on Linux
 labels: [hardware]
 body:
   - type: input
     id: bagian
     attributes:
-      label: Bagian yang diuji
-      placeholder: Wi-Fi, speaker, kamera depan
+      label: Part tested
+      placeholder: Wi-Fi, speaker, front camera
     validations:
       required: true
   - type: dropdown
     id: hasil
     attributes:
-      label: Hasil
-      options: [Jalan, Sebagian, Tidak jalan]
+      label: Result
+      options: [Works, Partial, Does not work]
     validations:
       required: true
   - type: textarea
     id: cara
     attributes:
-      label: Cara menguji dan yang terlihat
+      label: How you tested and what you saw
     validations:
       required: true
   - type: input
     id: versi
     attributes:
-      label: Model tablet dan versi kernel
-      description: Versi kernel dari perintah `uname -r`.
+      label: Tablet model and kernel version
+      description: Kernel version from the `uname -r` command.
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: Potongan `dmesg` yang terkait
-      description: Hapus nomor seri, alamat MAC, dan data pribadi lain sebelum menempel.
+      label: Related `dmesg` excerpt
+      description: Remove serial numbers, MAC addresses, and other personal data before pasting.
       render: text
