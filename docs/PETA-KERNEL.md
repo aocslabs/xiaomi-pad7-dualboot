@@ -63,5 +63,5 @@ Tablet ini memakai UFS **SK hynix** 128 GB. Di jenis ini root pernah berubah men
 |---|---|---|
 | `uke-userdata-stage`, `-accept`, `-fallback` | Dimatikan (mask) | Bisa menulis ke `boot_a` milik Android |
 | `dnf*-automatic`, `packagekit-offline-update` | Dimatikan (mask) | Versi hanya berubah kalau diminta |
-| `uke-bootmenu` | Terpasang, **belum diaktifkan** | Menunggu Linux terbukti menyala |
+| `uke-bootmenu` | Aktif sebelum layar login | Menu pilihan Android atau Linux |
 | `uke-devlink`, `sshd` | Aktif sementara | Akses dari PC saat penyiapan |

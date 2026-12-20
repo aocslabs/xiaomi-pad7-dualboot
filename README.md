@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="Lisensi MIT" src="https://img.shields.io/github/license/aocslabs/xiaomi-pad7-dualboot?label=lisensi"></a>
 </p>
 
-<p align="center"><img src="docs/img/bootmenu.png" alt="Menu boot dengan pilihan Linux, Android, dan Matikan" width="640"></p>
+<p align="center"><img src="docs/img/bootmenu-tablet.png" alt="Menu boot dengan pilihan Linux, Android, dan Matikan" width="640"></p>
 
 <p align="center">
   <a href="docs/PROGRES.md">Progres</a> ·
@@ -27,22 +27,26 @@
 ## Status
 
 <!-- bar:mvp -->
-**Menuju MVP: 68%** `█████████████░░░░░░░` 13 dari 19 langkah
+**Menuju MVP: 100%** `████████████████████` 19 dari 19 langkah
 <!-- /bar -->
 
 > [!WARNING]
-> **Tahap alpha.** Linux sudah menyala di satu Xiaomi Pad 7, tetapi menu boot dan perpindahan OS belum selesai diuji. Lihat [hasil uji](docs/PROGRES.md#hasil-uji-di-tablet). Membuka bootloader dan mengubah partisi menghapus data, dan kesalahan bisa membuat tablet tidak menyala.
+> **Tahap alpha, diuji di satu tablet.** Menu boot, perpindahan OS, dan Hyprland sudah jalan di Xiaomi Pad 7 acuan. Tidur, Bluetooth dengan perangkat lain, dan rotasi belum selesai diuji. Lihat [hasil uji](docs/PROGRES.md#hasil-uji-di-tablet). Membuka bootloader dan mengubah partisi menghapus data, dan kesalahan bisa membuat tablet tidak menyala.
 
 ## Fitur
 
 | Fitur | Status |
 |---|---|
-| Menu boot dengan volume, power, dan sentuh | Lolos uji mandiri di PC |
-| Pindah slot dari Linux (`uke-slot`) dan dari Android (modul Magisk) | Dibuat, belum dicoba |
-| Hyprland: gestur, rotasi, tombol power dan volume | Konfigurasi valid, belum dicoba di tablet |
-| Serpantinum: bar, dock, peluncur, notifikasi, pengaturan | Dikompilasi untuk ARM64 di emulator, belum dicoba di tablet |
-| Keyboard layar dan panel cadangan (Quickshell) | Tampil benar di PC |
+| Menu boot dengan volume, power, dan sentuh | Jalan di tablet |
+| Pindah slot dari Linux (`uke-slot`) dan dari Android (modul Magisk) | Jalan di tablet, 5 putaran tanpa error |
+| Hyprland: gestur, rotasi, tombol power dan volume | Jalan di tablet. Rotasi dan gestur belum diuji |
+| Serpantinum: bar, dock, peluncur, notifikasi, pengaturan | Jalan di tablet |
+| Keyboard layar dan panel cadangan (Quickshell) | Keyboard jalan di tablet, panel cadangan baru di PC |
 | Cadangan dan partisi dengan baca ulang | Dipakai di tablet |
+
+<p align="center"><img src="docs/img/serpantinum-tablet.png" alt="Serpantinum di Xiaomi Pad 7" width="640"></p>
+
+*Kedua gambar diambil langsung dari tablet. Nama Wi-Fi ditutup.*
 
 <details>
 <summary><b>Tampilan panel cadangan</b> (diambil di PC, bukan di tablet)</summary>

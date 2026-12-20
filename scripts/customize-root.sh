@@ -51,6 +51,7 @@ umount "$root/tmp/src"
 install -Dm755 "$root/tmp/uke-bootmenu/uke-slot" "$root/usr/local/sbin/uke-slot"
 install -Dm755 "$root/tmp/uke-bootmenu/uke-bootmenu" "$root/usr/local/sbin/uke-bootmenu"
 install -Dm644 "$kit/bootmenu/uke-bootmenu.service" "$root/etc/systemd/system/uke-bootmenu.service"
+in_root systemctl enable uke-bootmenu.service
 
 install -Dm755 -t "$root/usr/local/bin" "$kit/hypr/uke-rotate" "$kit/hypr/uke-power-key" "$kit/hypr/uke-shell"
 install -Dm755 "$kit/scripts/uke-cek.sh" "$root/usr/local/bin/uke-cek"

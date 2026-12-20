@@ -2,11 +2,21 @@
 
 ## Belum dirilis
 
+Versi pertama yang **terbukti jalan di tablet**: Linux menyala, menu boot muncul, dan bisa bolak-balik ke Android.
+
+### Diperbaiki
+
+- `uke-slot` gagal setelah bootloader atau Android mengubah slot, karena keduanya hanya menulis GPT utama. Salinan cadangan sekarang disamakan bila bedanya hanya byte status slot.
+- `uke-slot` membaca slot aktif dari `/proc/bootconfig`.
+- Tombol power langsung menyalakan layar lagi setelah mematikannya.
+- Menu boot aktif otomatis di image baru.
+
 ### Ditambahkan
 
 - Serpantinum 2.7.4 sebagai shell desktop, dipasang langsung ke image tanpa installer. `serpantinum-core`, `-gamma`, `-audio`, dan `matugen` 4 dikompilasi untuk ARM64 dari commit yang dikunci di `sources.lock`.
 - Pengaturan awal tablet untuk Serpantinum: bahasa Indonesia, ukuran sentuh lebih besar, telemetri dan pembaruan otomatis mati.
 - `uke-shell` menyalakan Serpantinum, atau panel cadangan bila Serpantinum gagal.
+- `uke-uji-tulis` menguji penyimpanan dengan checksum.
 - `uke-cek` memeriksa CPU, GPU, RAM, layar, sentuh, kamera, Wi-Fi, Bluetooth, audio, baterai, dan Serpantinum di tablet dalam satu perintah.
 
 ### Diubah

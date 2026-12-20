@@ -1,11 +1,11 @@
 # Progres
 
 <!-- bar:mvp -->
-**Menuju MVP: 68%** `█████████████░░░░░░░` 13 dari 19 langkah
+**Menuju MVP: 100%** `████████████████████` 19 dari 19 langkah
 <!-- /bar -->
 
 <!-- bar:harian -->
-**Siap dipakai harian: 15%** `███░░░░░░░░░░░░░░░░░` 2 dari 13 langkah
+**Siap dipakai harian: 30%** `██████░░░░░░░░░░░░░░` 4 dari 13 langkah
 <!-- /bar -->
 
 **MVP** = menu muncul saat power on, bisa memilih Android dan Linux bolak-balik, layar sentuh dan volume berfungsi.
@@ -45,19 +45,19 @@ flowchart LR
 
 - [x] Image Linux di-flash ke tablet [#2](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/2)
 - [x] Linux menyala sampai layar login [#3](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/3)
-- [ ] Masuk ke Hyprland, panel Quickshell tampil [#4](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/4)
+- [x] Masuk ke Hyprland, panel Quickshell tampil [#4](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/4)
 - [x] Layar sentuh berfungsi [#5](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/5)
-- [ ] Tombol volume berfungsi [#6](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/6)
+- [x] Tombol volume berfungsi [#6](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/6)
 
 </details>
 
 <details open>
 <summary><b>4. Menu dan pindah OS</b></summary>
 
-- [ ] Pindah manual dari Linux ke Android dengan `uke-slot a` [#7](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/7)
-- [ ] Menu boot muncul di layar tablet saat power on [#8](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/8)
-- [ ] Modul Magisk dipasang, menu kembali setelah Android [#9](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/9)
-- [ ] Bolak-balik Linux dan Android 5 kali, termasuk dari mati total [#10](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/10)
+- [x] Pindah manual dari Linux ke Android dengan `uke-slot a` [#7](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/7)
+- [x] Menu boot muncul di layar tablet saat power on [#8](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/8)
+- [x] Modul Magisk dipasang, menu kembali setelah Android [#9](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/9)
+- [x] Bolak-balik Linux dan Android 5 kali, termasuk dari mati total [#10](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/10)
 
 </details>
 <!-- /mvp -->
@@ -69,7 +69,7 @@ flowchart LR
 - [ ] 10 kali power on, menu selalu muncul [#11](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/11)
 - [x] Tulis berulang ke penyimpanan, tanpa `OCS error` dan root tidak read-only [#12](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/12)
 - [ ] Sentuh multi-jari di 4 arah rotasi [#13](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/13)
-- [ ] Tombol power dan kecerahan [#14](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/14)
+- [x] Tombol power dan kecerahan [#14](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/14)
 - [ ] Wi-Fi [#15](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/15)
 - [ ] Bluetooth [#16](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/16)
 - [ ] Speaker dan mikrofon [#17](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/17)
@@ -77,7 +77,7 @@ flowchart LR
 - [ ] Pengisian daya [#19](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/19)
 - [ ] Tidur dan bangun [#20](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/20)
 - [x] GPU memakai Freedreno/Turnip, bukan llvmpipe [#21](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/21)
-- [ ] `fastboot set_active a` terbukti mengembalikan Android [#22](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/22)
+- [x] `fastboot set_active a` terbukti mengembalikan Android [#22](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/22)
 - [ ] Akses penyiapan lewat USB dilepas [#23](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/23)
 
 </details>
@@ -116,7 +116,7 @@ flowchart LR
 4. Selesaikan wizard akun di layar. Kata sandi diketik sendiri oleh pemilik. Pilih sesi **Hyprland** di layar login.
 5. Jalankan `sudo -E uke-cek` di terminal. Hasilnya satu baris per bagian (CPU, GPU, RAM, layar, sentuh, kamera, Wi-Fi, audio, baterai, Serpantinum). Tempel hasilnya ke issue yang cocok.
 6. Cek `uke-slot status`, lalu coba `uke-slot a` dan restart. Harus masuk Android.
-7. Baru setelah itu aktifkan menu: `systemctl enable uke-bootmenu`.
+7. Mulai ulang dan pastikan menu muncul.
 8. Pasang `uke-bootmenu-return.zip` di Magisk, lalu uji bolak-balik 5 kali, termasuk dari mati total.
 
 </details>
@@ -131,7 +131,7 @@ Xiaomi Pad 7 `2410CRP4CG`, kernel `7.3.9-8-unstable`, 20 Desember 2026.
 | CPU dan RAM | 8 inti, 1,9 / 2,6 / 2,8 GHz, 7,2 GiB |
 | GPU | Adreno 732: Freedreno `FD732` dan Turnip, Mesa 26.3.2 |
 | Layar sentuh | Jalan tanpa data kalibrasi. Wizard akun selesai dengan sentuhan |
-| Tombol volume dan power | Terbaca kernel |
+| Tombol volume, power, kecerahan | Jalan di Hyprland |
 | Penyimpanan | 10 putaran, 40 GB tulis dan baca ulang, checksum cocok, tanpa `OCS error` |
 | Wi-Fi | Tersambung |
 | Bluetooth | Adaptor menyala, belum dipasangkan |
@@ -139,7 +139,17 @@ Xiaomi Pad 7 `2410CRP4CG`, kernel `7.3.9-8-unstable`, 20 Desember 2026.
 | Kamera | Depan dan belakang mengirim gambar, sekitar 29 fps |
 | Sensor rotasi, baterai | Terbaca |
 | KDE Plasma | Jalan |
-| Hyprland dan Serpantinum | Terpasang, belum dinyalakan |
+| Hyprland dan Serpantinum | Jalan, 3200×2136 pada 144 Hz, GPU aktif, sentuhan tepat. Dikompilasi langsung di tablet dalam 13 menit |
+| RAM saat idle | Hyprland + Serpantinum: 1,9 GB terpakai, 5,5 GB tersedia |
+| Menu boot | Muncul 10 dari 10 nyala (9 mulai ulang, 1 dari mati total), sekitar 7 detik setelah kernel mulai |
+| Pindah OS | 5 putaran berturut-turut tanpa error. Android siap sekitar 30 sampai 48 detik setelah dipilih |
+| Jalur darurat | `fastboot set_active a` mengembalikan Android dengan data utuh |
+
+Yang perlu diketahui:
+
+- Setelah Android menyala, tunggu sekitar 15 detik sebelum memulai ulang. Modul baru mengaktifkan menu setelah itu. Kalau terlalu cepat, tablet masuk Android sekali lagi.
+- Menu otomatis memilih OS terakhir setelah 10 detik.
+- Mematikan tablet saat kabel USB terpasang membuatnya menyala lagi ke menu.
 
 ## Sudah diuji di PC saja
 
@@ -193,7 +203,7 @@ Untuk tablet: `backup.sh`, `gpt_split.py`, lalu `partition.sh`. **`partition.sh`
 
 ## Berkas lokal (tidak di GitHub)
 
-> Dua image di bawah dibuat **sebelum** Serpantinum ditambahkan. Untuk memakai Serpantinum, jalankan ulang langkah 3 sampai 5 dari [Membangun ulang dari nol](#membangun-ulang-dari-nol).
+> Image `linux-hyprland` di bawah dibuat **sebelum** Serpantinum dan perbaikan `uke-slot`. Jangan dipakai lagi untuk memasang dari nol. Buat yang baru dengan langkah 3 dan 4 dari [Membangun ulang dari nol](#membangun-ulang-dari-nol).
 
 | Image siap flash | SHA-256 |
 |---|---|

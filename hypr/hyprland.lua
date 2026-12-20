@@ -32,7 +32,8 @@ hl.config({
     decoration = { rounding = 12, shadow = { enabled = false }, blur = { enabled = false } }, -- battery
     dwindle = { preserve_split = true },
     misc = { disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0,
-        key_press_enables_dpms = true, vrr = 1 },
+        -- true would undo uke-power-key: releasing the button already counts as a key event.
+        key_press_enables_dpms = false, vrr = 1 },
     input = { kb_layout = "us", follow_mouse = 1, touchpad = { natural_scroll = true },
         touchdevice = { output = PANEL } },
     gestures = { workspace_swipe_touch = true, workspace_swipe_create_new = true },

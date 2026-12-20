@@ -5,9 +5,9 @@
 #include "kernel-update.cpp"
 #undef main
 
-// The Xiaomi bootloader counts boot tries in the primary GPT only, so every boot of a slot that is
-// not marked successful yet leaves a stale backup array, which slot::snapshot() rightly refuses.
-// Copy the valid primary over the backup when nothing but boot_a/boot_b flag bytes differ.
+// The Xiaomi bootloader counts boot tries in the primary GPT only, and Android's boot control moves
+// the active flags there only. slot::snapshot() rightly refuses the stale backup this leaves.
+// Copy the valid primary over the backup when nothing but the flag byte of *_a/*_b entries differs.
 static bool sync_backup_gpt(int fd, uint64_t size, unsigned sector) {
     const auto last = size / sector - 1;
     const auto primary = slot::read_at(fd, sector, sector);
@@ -24,7 +24,7 @@ static bool sync_backup_gpt(int fd, uint64_t size, unsigned sector) {
         if (good[i] == stale[i]) continue;
         std::string name;
         for (size_t c = i / 128 * 128 + 56; c < i / 128 * 128 + 128 && good[c]; c += 2) name += char(good[c]);
-        need(i % 128 == 54 && (name == "boot_a" || name == "boot_b"), "GPT copies differ outside boot slot flags");
+        need(i % 128 == 54 && (name.ends_with("_a") || name.ends_with("_b")), "GPT copies differ outside slot flags");
     }
     const uint32_t array_crc = htole32(le32(primary, 88));
     memcpy(backup.data() + 88, &array_crc, 4);
@@ -49,12 +49,13 @@ int main(int argc, char **argv) {
         need(geteuid() == 0, "Root required");
         const auto controller = ufs_controller(fs::path("/sys/class/block") / partition("boot_a").first);
         auto bsg = ufs_bsg(controller);
-        if (cmd != "status") {
-            const auto disk = "/dev" / fs::canonical(fs::path("/sys/class/block") / partition("boot_a").first).parent_path().filename();
-            Fd lun{open(disk.c_str(), O_RDWR | O_CLOEXEC)}; need(lun.value >= 0, "Cannot open boot LUN");
+        // The two LUNs metadata() manages on this tablet. The XBL LUNs (sdb, sdc) are left alone.
+        if (cmd != "status") for (const char *member : {"boot_a", "vbmeta_system_a"}) {
+            const auto disk = "/dev" / fs::canonical(fs::path("/sys/class/block") / partition(member).first).parent_path().filename();
+            Fd lun{open(disk.c_str(), O_RDWR | O_CLOEXEC)}; need(lun.value >= 0, "Cannot open slot LUN");
             uint64_t bytes = 0; int sector = 0;
-            need(!ioctl(lun.value, BLKGETSIZE64, &bytes) && !ioctl(lun.value, BLKSSZGET, &sector), "Cannot size boot LUN");
-            if (sync_backup_gpt(lun.value, bytes, sector)) std::cout << "Backup GPT synced with the bootloader's try counter\n";
+            need(!ioctl(lun.value, BLKGETSIZE64, &bytes) && !ioctl(lun.value, BLKSSZGET, &sector), "Cannot size slot LUN");
+            if (sync_backup_gpt(lun.value, bytes, sector)) std::cout << "Backup GPT of " << disk.filename().string() << " synced\n";
         }
         auto disks = metadata(controller, cmd != "status");
         // The kernel forces its own command line; bootloader values only show up in bootconfig.
