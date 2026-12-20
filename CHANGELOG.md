@@ -1,6 +1,19 @@
 # Catatan perubahan
 
-## Belum dirilis
+## v0.2.0-alpha.1 (21 Desember 2026)
+
+Rilis pertama dengan image siap flash, dengan nama **Project Aocsyslabs**.
+
+### Baru di rilis ini
+
+- Image Linux dan image boot yang bisa dipasang tanpa internet.
+- Menu boot baru: hitam putih, logo ungu, bahasa Indonesia dan Inggris.
+- Nama sistem, fastfetch, dan layar boot Project Aocsyslabs.
+- Firmware Xiaomi tidak lagi ikut dibagikan. Linux menyalinnya dari tablet saat pertama menyala.
+- Desain installer PC, APK, dan Termux dengan Safe Install (baru gambar).
+- `make-image.sh` menolak image publik yang masih berisi kunci, akun, atau firmware.
+
+### Sejak v0.1.0
 
 Versi pertama yang **terbukti jalan di tablet**: Linux menyala, menu boot muncul, dan bisa bolak-balik ke Android.
 

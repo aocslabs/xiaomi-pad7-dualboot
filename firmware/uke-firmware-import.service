@@ -1,0 +1,17 @@
+[Unit]
+Description=Copy firmware from this tablet's Android partitions (first start only)
+DefaultDependencies=no
+ConditionPathExists=!/var/lib/uke-firmware/imported
+ConditionPathExists=!/etc/initrd-release
+RequiresMountsFor=/usr /var
+After=systemd-remount-fs.service
+Before=systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/uke-firmware-import
+TimeoutStartSec=120
+StandardError=journal+console
+
+[Install]
+WantedBy=sysinit.target

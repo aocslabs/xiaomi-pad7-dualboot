@@ -151,6 +151,15 @@ Yang perlu diketahui:
 - Menu otomatis memilih OS terakhir setelah 10 detik.
 - Mematikan tablet saat kabel USB terpasang membuatnya menyala lagi ke menu.
 
+### Image publik (21 Desember 2026)
+
+| Bagian | Hasil |
+|---|---|
+| Firmware diambil dari tablet | 222 berkas dalam 1,2 detik, semua hardware di atas tetap jalan |
+| Image boot tanpa firmware Xiaomi | Dinyalakan di tablet, layar sentuh tetap jalan |
+| Image sistem | Dinyalakan di tablet dari sebuah berkas. Nama, firmware, menu, dan wizard akun muncul |
+| Pemasangan penuh ke tablet kosong lewat fastboot | **Belum diuji** dengan image ini |
+
 ## Sudah diuji di PC saja
 
 <details>
@@ -169,7 +178,7 @@ Yang perlu diketahui:
 ## Belum pasti
 
 - Arah layar dan skala mungkin perlu disetel (`UKE_MENU_ROTATE`, `UKE_SCALE`).
-- Hyprland belum menjadi sesi bawaan, dan `hyprlock.conf` belum ditulis.
+- Hyprland belum menjadi sesi bawaan (pilih di layar login), dan `hyprlock.conf` belum ditulis.
 - Paket Quickshell di COPR dibuat dengan Qt 6.12.0, sedangkan Fedora sudah 6.12.1, dan Quickshell memperingatkan bisa crash. Di uji PC tidak crash. Kalau di tablet crash, Serpantinum, panel cadangan, dan keyboard layar ikut mati. Pilih sesi **Plasma** di layar login sebagai jalan keluar.
 - Kunci layar otomatis sengaja dimatikan sampai ada layar kunci yang bisa dipakai dengan sentuhan ([#25](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/25)).
 - Serpantinum mengambil cuaca dari `open-meteo.com` dan memperkirakan lokasi dari alamat IP (`ipwho.is`, `ipapi.co`).
@@ -203,11 +212,6 @@ Untuk tablet: `backup.sh`, `gpt_split.py`, lalu `partition.sh`. **`partition.sh`
 
 ## Berkas lokal (tidak di GitHub)
 
-> Image `linux-hyprland` di bawah dibuat **sebelum** Serpantinum dan perbaikan `uke-slot`. Jangan dipakai lagi untuk memasang dari nol. Buat yang baru dengan langkah 3 dan 4 dari [Membangun ulang dari nol](#membangun-ulang-dari-nol).
-
-| Image siap flash | SHA-256 |
-|---|---|
-| `image/linux-hyprland.sparse.img` | `4cd17fa86f5a117e67feb14c71070ab24d34236907325c3572714d41ed9f6fd5` |
-| `image/boot_b-7.3.9-8.img` | `54c6b2aa37559535f28be0b8a711feaf36960f731513e3edf3723748689bdb36` |
+Image siap pakai ada di [rilis](https://github.com/aocslabs/xiaomi-pad7-dualboot/releases). Yang hanya ada di PC: ROM resmi, cadangan tablet, dan kunci SSH.
 
 Semua ada di folder `uke-dualboot` pada drive F di PC: `rom/`, `backup/`, `image/`, `magisk/`, `avb/`, `keys/`, dan WSL `uke-build`.

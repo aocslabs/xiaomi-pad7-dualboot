@@ -1,8 +1,10 @@
-<h1 align="center">Xiaomi Pad 7 Dual Boot</h1>
+<p align="center"><img src="branding/logo.svg" alt="Logo Project Aocsyslabs" height="110"></p>
+
+<h1 align="center">Project Aocsyslabs</h1>
 
 <p align="center">
-  Android dan Linux di satu tablet, dengan menu pilihan mirip rEFInd saat dinyalakan.<br>
-  Fedora ARM64 · Hyprland · Serpantinum
+  Android dan Linux di satu Xiaomi Pad 7, dengan menu pilihan saat dinyalakan.<br>
+  Hyprland · Serpantinum · berbasis Fedora Linux ARM64
 </p>
 
 <p align="center">
@@ -16,10 +18,12 @@
 <p align="center"><img src="docs/img/bootmenu-tablet.png" alt="Menu boot dengan pilihan Linux, Android, dan Matikan" width="640"></p>
 
 <p align="center">
+  <a href="docs/PASANG.md">Pasang</a> ·
   <a href="docs/PROGRES.md">Progres</a> ·
   <a href="https://github.com/aocslabs/xiaomi-pad7-dualboot/milestones">Roadmap</a> ·
   <a href="https://github.com/aocslabs/xiaomi-pad7-dualboot/issues">Tracker</a> ·
-  <a href="docs/DESAIN.md">Desain</a> ·
+  <a href="docs/DESAIN.md">Cara kerja</a> ·
+  <a href="design">Desain layar</a> ·
   <a href="docs/PETA-KERNEL.md">Peta kernel</a> ·
   <a href="docs/PEMULIHAN.md">Pemulihan</a>
 </p>
@@ -37,7 +41,8 @@
 
 | Fitur | Status |
 |---|---|
-| Menu boot dengan volume, power, dan sentuh | Jalan di tablet |
+| Menu boot dengan volume, power, dan sentuh, dalam bahasa Indonesia dan Inggris | Jalan di tablet |
+| Pemasangan tanpa internet, dari berkas rilis | Lewat [perintah fastboot](docs/PASANG.md). Installer dengan tombol masih [desain](design) |
 | Pindah slot dari Linux (`uke-slot`) dan dari Android (modul Magisk) | Jalan di tablet, 5 putaran tanpa error |
 | Hyprland: gestur, rotasi, tombol power dan volume | Jalan di tablet. Rotasi dan gestur belum diuji |
 | Serpantinum: bar, dock, peluncur, notifikasi, pengaturan | Jalan di tablet |
@@ -46,7 +51,7 @@
 
 <p align="center"><img src="docs/img/serpantinum-tablet.png" alt="Serpantinum di Xiaomi Pad 7" width="640"></p>
 
-*Kedua gambar diambil langsung dari tablet. Nama Wi-Fi ditutup.*
+*Kedua gambar diambil langsung dari tablet. Nama Wi-Fi ditutup. [Layar boot](docs/img/layar-boot.png) dan [fastfetch](design/pratinjau/fastfetch.png) memakai logo yang sama.*
 
 <details>
 <summary><b>Tampilan panel cadangan</b> (diambil di PC, bukan di tablet)</summary>
@@ -86,7 +91,11 @@ Android ada di slot A dan Linux di slot B dengan partisi sendiri. Rinciannya ada
 
 ## Memulai
 
-Belum ada image siap pakai untuk umum. Untuk membangun sendiri, ikuti [Membangun ulang dari nol](docs/PROGRES.md#membangun-ulang-dari-nol), dan baca [panduan pemulihan](docs/PEMULIHAN.md) **sebelum** menulis apa pun ke tablet.
+1. Unduh berkas dari [rilis terbaru](https://github.com/aocslabs/xiaomi-pad7-dualboot/releases). Setelah itu tidak perlu internet lagi.
+2. Baca [panduan pemulihan](docs/PEMULIHAN.md) **sebelum** menulis apa pun ke tablet.
+3. Ikuti [cara memasang](docs/PASANG.md).
+
+Image tidak berisi browser. Pasang dari Discover setelah Linux menyala. Untuk membangun sendiri, lihat [Membangun ulang dari nol](docs/PROGRES.md#membangun-ulang-dari-nol).
 
 ## Struktur repo
 
@@ -97,6 +106,9 @@ Belum ada image siap pakai untuk umum. Untuk membangun sendiri, ikuti [Membangun
 | `serpantinum/` | Skrip build dan pengaturan awal Serpantinum untuk tablet |
 | `hypr/`, `quickshell/` | Hyprland, keyboard layar, panel cadangan, rotasi, tombol power |
 | `devlink/` | Jalur USB sementara (serial + SSH) untuk penyiapan. **Wajib dilepas setelah selesai** |
+| `branding/` | Nama sistem, logo, ASCII, fastfetch, dan layar boot |
+| `firmware/` | Menyalin firmware dari partisi Android di tablet itu sendiri |
+| `design/` | Desain semua layar, termasuk tiga installer |
 | `scripts/` | Build, root, cadangan, partisi, pembuatan image |
 | `sources.lock` | Commit persis dari proyek uke-linux yang dipakai |
 
@@ -105,7 +117,7 @@ Belum ada image siap pakai untuk umum. Untuk membangun sendiri, ikuti [Membangun
 | Berkas | Cara mendapatkannya |
 |---|---|
 | ROM fastboot resmi (7,2 GB) | `uke_id_global_images_OS3.0.304.0.WOZIDXM…tgz` dari `cdnorg.d.miui.com`, MD5 `47f7a3cc332f80e77e25d735795764e5` |
-| Image Linux | Buat ulang dengan `scripts/` (memuat firmware Xiaomi, jadi tidak dibagikan) |
+| Firmware Xiaomi dan Qualcomm | Tidak boleh dibagikan ulang. Linux menyalinnya sendiri dari tablet saat pertama menyala |
 | Magisk 31.1 | [Rilis resmi](https://github.com/topjohnwu/Magisk/releases/tag/v31.1), SHA-256 `89cefac0…c6e7` |
 | Cadangan tablet, kunci SSH | Unik dan rahasia, hanya ada di PC. **Jangan pernah di-commit** |
 
@@ -117,4 +129,6 @@ Laporan uji hardware paling membantu. Lihat [CONTRIBUTING](CONTRIBUTING.md), pil
 
 Dibangun di atas [MCC45TR/uke-linux](https://github.com/MCC45TR/uke-linux) (kernel, firmware, paket hardware), COPR `nett00n/hyprland`, [Serpantinum](https://github.com/ilyamiro/serpantinum) (AGPL-3.0), [matugen](https://github.com/InioX/matugen), dan [Magisk](https://github.com/topjohnwu/Magisk). `uke-slot` menyertakan kode slot dari `uke-linux-hardware-support` (MIT) saat dikompilasi.
 
-Kode di repo ini berlisensi [MIT](LICENSE). Komponen lain mengikuti lisensinya masing-masing. Kode Serpantinum tidak disalin ke repo ini; skrip build mengambilnya dari commit yang dikunci di `sources.lock`. Proyek ini tidak berafiliasi dengan Xiaomi.
+Berbasis Fedora Linux, tetapi bukan produk Fedora dan tidak didukung oleh Fedora Project. Sumber setiap paket tersedia di Fedora dan COPR di atas.
+
+Kode di repo ini berlisensi [MIT](LICENSE). Nama dan logo Project Aocsyslabs milik aocslabs dan tidak termasuk lisensi itu. Logo GitHub milik GitHub. Komponen lain mengikuti lisensinya masing-masing. Kode Serpantinum tidak disalin ke repo ini; skrip build mengambilnya dari commit yang dikunci di `sources.lock`. Proyek ini tidak berafiliasi dengan Xiaomi.

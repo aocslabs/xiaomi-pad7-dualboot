@@ -1,0 +1,16 @@
+NAME="Project Aocsyslabs"
+PRETTY_NAME="Project Aocsyslabs"
+# ID stays fedora: dnf, COPR and uke-control use it to pick the right packages.
+ID=fedora
+VARIANT="Project Aocsyslabs"
+VARIANT_ID=aocsyslabs
+VERSION="46 (berbasis Fedora Linux)"
+VERSION_ID=46
+RELEASE_TYPE=development
+ANSI_COLOR="0;38;2;154;85;245"
+LOGO=aocsyslabs
+DEFAULT_HOSTNAME="aocsyslabs"
+HOME_URL="https://github.com/aocslabs"
+DOCUMENTATION_URL="https://github.com/aocslabs/xiaomi-pad7-dualboot"
+SUPPORT_URL="https://github.com/aocslabs/xiaomi-pad7-dualboot/issues"
+BUG_REPORT_URL="https://github.com/aocslabs/xiaomi-pad7-dualboot/issues"

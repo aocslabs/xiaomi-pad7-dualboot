@@ -16,13 +16,13 @@ jobs:
       - name: Skrip modul Android (sh)
         run: shellcheck -S warning -s sh -e SC2034 android-module/*.sh
       - name: Python
-        run: python3 -m py_compile scripts/*.py && python3 -m json.tool serpantinum/settings.json > /dev/null && python3 scripts/progress.py
+        run: python3 -m py_compile scripts/*.py firmware/uke-firmware-import && python3 -m json.tool serpantinum/settings.json > /dev/null && python3 scripts/progress.py
   bootmenu:
     name: Menu boot
     runs-on: ubuntu-latest
     container: fedora:latest
     steps:
-      - run: dnf -y install git gcc-c++ cairo-devel libdrm-devel libfdisk-devel zlib-devel openssl-devel systemd-devel google-noto-sans-fonts
+      - run: dnf -y install git gcc-c++ cairo-devel libdrm-devel libfdisk-devel zlib-devel openssl-devel systemd-devel vernnobile-nunito-fonts
       - uses: actions/checkout@v4
       - name: Ambil kode slot dari uke-linux (versi terkunci)
         run: |

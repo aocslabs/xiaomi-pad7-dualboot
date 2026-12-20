@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Add Hyprland, Serpantinum, the boot menu and the dual-boot safety settings to an
-# extracted aarch64 root. usage (as root in WSL): customize-root.sh ROOT SOURCE_TREE
+# extracted aarch64 root. usage (as root in WSL): customize-root.sh ROOT SOURCE_TREE [SERPANTINUM.tgz]
+# SERPANTINUM.tgz: the files build.sh installs, compiled on the tablet itself (13 minutes instead of 90 emulated).
 set -euo pipefail
+prebuilt=${3:+$(realpath -e "$3")}
 root=$(realpath -e "$1") src=$(realpath -e "$2") kit=$(cd "$(dirname "$0")/.." && pwd)
 [[ $root != / && -f $root/etc/fedora-release && -f $root/usr/bin/dnf ]]
 for m in proc sys dev; do mount --rbind --make-rslave /$m "$root/$m"; done
@@ -28,8 +30,11 @@ in_root dnf -y install kitty zbar tesseract tesseract-langpack-eng wl-clipboard 
     qt6-qtsvg qt6-qtdeclarative qt6ct ddcutil bluez NetworkManager pipewire pipewire-pulseaudio pipewire-alsa \
     pipewire-utils pulseaudio-libs python3 ImageMagick file ffmpeg-free fastfetch grim playerctl wf-recorder \
     xdg-desktop-portal-gtk power-profiles-daemon adwaita-icon-theme adw-gtk3-theme jetbrains-mono-fonts \
-    xdg-user-dirs xwayland-satellite curl pciutils unzip fontconfig \
-    cargo rust make gcc-c++ pkgconf-pkg-config pipewire-devel sqlite-devel
+    xdg-user-dirs xwayland-satellite curl pciutils unzip fontconfig vernnobile-nunito-fonts
+if [[ -n $prebuilt ]]; then
+    tar xzf "$prebuilt" -C "$root" --no-same-owner
+else
+in_root dnf -y install cargo rust make gcc-c++ pkgconf-pkg-config pipewire-devel sqlite-devel
 work=$root/var/tmp/uke-serpantinum; rm -rf "$work"; mkdir -p "$work/src"
 for name in serpantinum serpantinum-core serpantinum-gamma serpantinum-audio matugen; do
     read -r url commit < <(awk -v n="$name" '$1 == n { print $2, $3 }' "$kit/sources.lock")
@@ -41,6 +46,7 @@ cp -r "$kit/serpantinum" "$work/kit"
 in_root env CARGO_HOME=/var/tmp/uke-serpantinum/cargo CARGO_TARGET_DIR=/var/tmp/uke-serpantinum/target \
     bash /var/tmp/uke-serpantinum/kit/build.sh /var/tmp/uke-serpantinum/src
 rm -rf "$work"; in_root dnf -y remove cargo rust
+fi
 
 # Boot menu is compiled for the tablet inside its own root.
 mkdir "$root/tmp/bootmenu" "$root/tmp/src"; cp "$kit"/bootmenu/* "$root/tmp/bootmenu/"
@@ -48,6 +54,7 @@ mount --bind "$src" "$root/tmp/src"
 in_root dnf -y install gcc-c++ cairo-devel libdrm-devel libfdisk-devel zlib-devel openssl-devel systemd-devel
 in_root env HW=/tmp/src/uke-linux-hardware-support/components/uke-boot/src bash /tmp/bootmenu/build.sh
 umount "$root/tmp/src"
+in_root dnf -y remove gcc-c++ cairo-devel libdrm-devel libfdisk-devel zlib-devel openssl-devel systemd-devel pipewire-devel sqlite-devel
 install -Dm755 "$root/tmp/uke-bootmenu/uke-slot" "$root/usr/local/sbin/uke-slot"
 install -Dm755 "$root/tmp/uke-bootmenu/uke-bootmenu" "$root/usr/local/sbin/uke-bootmenu"
 install -Dm644 "$kit/bootmenu/uke-bootmenu.service" "$root/etc/systemd/system/uke-bootmenu.service"
@@ -61,9 +68,26 @@ install -Dm644 "$kit/quickshell/panel/shell.qml" "$root/etc/skel/.config/quicksh
 install -Dm644 "$kit/quickshell/keyboard/shell.qml" "$root/etc/skel/.config/quickshell/uke-keyboard/shell.qml"
 install -Dm644 /dev/stdin "$root/etc/systemd/logind.conf.d/50-uke-power.conf" <<< $'[Login]\nHandlePowerKey=ignore'
 
+# Project Aocsyslabs: name, fastfetch, boot splash. Fedora's own logos are trademarks, so they leave the image.
+share=$root/usr/share/aocsyslabs; mkdir -p "$share"
+in_root dnf -y swap fedora-logos generic-logos
+rm -f "$root/etc/os-release"; install -m644 "$kit/branding/os-release" "$root/etc/os-release"
+{ printf '$1'; cat "$kit/branding/logo-blok.txt"; } > "$share/logo.txt"
+install -Dm644 "$kit/branding/fastfetch.jsonc" "$root/etc/xdg/fastfetch/config.jsonc"
+install -Dm644 "$kit/branding/logo.svg" "$root/usr/share/icons/hicolor/scalable/apps/aocsyslabs.svg"
+install -m644 "$kit"/branding/splash/*.png "$root/usr/share/plymouth/themes/senemos-uke/"
+
+# Xiaomi's firmware may not be redistributed: take it out, Linux copies it from the tablet on first start.
+install -m644 "$kit/firmware/firmware.tsv" "$share/firmware.tsv"
+install -Dm755 "$kit/firmware/uke-firmware-import" "$root/usr/local/sbin/uke-firmware-import"
+install -Dm644 "$kit/firmware/uke-firmware-import.service" "$root/etc/systemd/system/uke-firmware-import.service"
+in_root systemctl enable uke-firmware-import.service
+grep -v '^#' "$share/firmware.tsv" | cut -f1 | while read -r f; do rm -f "$root$f"; done
+rm -rf "$root"/var/cache/uke-speaker-runtime/* "$root"/usr/lib/firmware/*/qcom/uke/*.mbn
+
 # Android owns boot_a: nothing in Linux may stage a kernel into the inactive slot,
 # and versions only move when the user asks.
 for u in uke-userdata-stage uke-userdata-accept uke-userdata-fallback; do ln -sfn /dev/null "$root/etc/systemd/system/$u.service"; done
 for u in dnf-automatic.timer dnf5-automatic.timer packagekit-offline-update.service; do ln -sfn /dev/null "$root/etc/systemd/system/$u"; done
-rm -f "$root/root/.bash_history"; in_root dnf clean all > /dev/null
+in_root dnf clean all > /dev/null; rm -f "$root/root/.bash_history" "$root"/var/log/dnf5.log*
 echo "customized"

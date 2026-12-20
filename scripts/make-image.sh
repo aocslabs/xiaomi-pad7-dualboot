@@ -13,6 +13,17 @@ if [[ ${3-} == --dev-link ]]; then
     chroot "$root" systemctl enable uke-devlink.service sshd.service serial-getty@ttyGS0.service
 fi
 mkdir -p "$root/var/log/journal"
+if [[ ${3-} != --dev-link ]]; then   # a public image must not carry anybody's access, account or firmware
+    bad=$(find "$root/root/.ssh" "$root/home" "$root/etc/NetworkManager/system-connections" "$root/var/lib/NetworkManager" \
+              "$root/usr/local/sbin/uke-devlink" "$root/etc/systemd/system/uke-devlink.service" "$root/var/lib/uke-firmware" -mindepth 1 2>/dev/null
+          find "$root/etc/ssh" -name 'ssh_host_*'; find "$root/var/log" "$root/root" -type f -size +0
+          find "$root/usr/local/sbin/uke-devlink" "$root/etc/systemd/system/uke-devlink.service" 2>/dev/null
+          awk -F: '$3 >= 1000 && $3 < 60000 { print "account " $1 }' "$root/etc/passwd"; awk -F: '$2 ~ /^\$/ { print "password " $1 }' "$root/etc/shadow"
+          grep -v '^#' "$root/usr/share/aocsyslabs/firmware.tsv" | cut -f1 | while read -r f; do [[ ! -e $root$f ]] || echo "$f"; done
+          ls -d "$root"/etc/systemd/system/*/sshd.service 2>/dev/null || true)
+    [[ -z $bad ]] || { echo "not publishable:"; echo "$bad"; exit 1; }
+    : > "$root/etc/machine-id"; rm -f "$root/var/lib/systemd/random-seed"
+fi
 uuid=$(sed -nE 's#^UUID=([0-9a-f-]{36}) / ext4 .*#\1#p' "$root/etc/fstab"); [[ ${#uuid} == 36 ]]
 [[ $(find "$root"/{proc,sys,dev,run,tmp} -mindepth 1 | wc -l) == 0 ]] || { echo "runtime dirs not empty"; exit 1; }
 setfiles -F -r "$root" "$root/etc/selinux/targeted/contexts/files/file_contexts" "$root" 2>&1 | tail -3

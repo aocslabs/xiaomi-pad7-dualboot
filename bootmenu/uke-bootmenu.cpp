@@ -24,10 +24,13 @@
 #include <vector>
 namespace fs = std::filesystem;
 
-enum Choice { LINUX, ANDROID, POWEROFF };
-constexpr int COUNT = 3;
-static const char *const names[COUNT] = {"Linux", "Android", "Matikan"};
-static const char *const state_file = "/var/lib/uke-bootmenu/last";
+#include "logos.h"
+
+enum Choice { LINUX, ANDROID, POWEROFF, LANGUAGE };       // LANGUAGE is touch only; volume keys cycle the first three
+constexpr int COUNT = 3, TARGETS = 4;
+static const char *const state_dir = "/var/lib/uke-bootmenu";
+static bool english = false;
+static const char *T(const char *id, const char *en) { return english ? en : id; }
 
 struct Menu {
     int sel = LINUX, left = 10, done = -1;   // left < 0: countdown cancelled by user input
@@ -38,78 +41,115 @@ struct Menu {
         else if (code == KEY_POWER || code == KEY_ENTER) done = sel;
     }
     void tick() { if (left > 0 && --left == 0) done = sel; }
-    void tap(int item) { if (item >= 0 && item < COUNT) { sel = item; done = item; } }
+    void tap(int item) {
+        if (item == LANGUAGE) english = !english;
+        else if (item >= 0 && item < COUNT) { sel = item; done = item; }
+    }
 };
 
+// Design space is 1600 x 1068 (brand/aocsyslabs.figcraft), scaled to fit and centred.
+constexpr double DW = 1600, DH = 1068;
 struct Box { double x, y, w, h; };
-static Box box(int i, double W, double H) {
-    const double s = std::min(W, H) * .26, gap = s * .22;
-    return {(W - COUNT * s - (COUNT - 1) * gap) / 2 + i * (s + gap), H / 2 - s / 2, s, s};
-}
+static const Box boxes[TARGETS] = {{420, 296, 360, 348}, {820, 296, 360, 348}, {420, 668, 760, 88}, {1256, 74, 272, 56}};
+static double fit(double W, double H) { return std::min(W / DW, H / DH); }
 static int hit(double x, double y, double W, double H) {
-    for (int i = 0; i < COUNT; ++i) {
-        const auto b = box(i, W, H);
+    const double k = fit(W, H); x = (x - (W - DW * k) / 2) / k; y = (y - (H - DH * k) / 2) / k;
+    for (int i = 0; i < TARGETS; ++i) {
+        const auto &b = boxes[i];
         if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return i;
     }
     return -1;
 }
 
-static void text(cairo_t *c, const std::string &s, double cx, double y, double size, double alpha) {
-    cairo_text_extents_t e;
-    cairo_set_font_size(c, size);
-    cairo_text_extents(c, s.c_str(), &e);
-    cairo_set_source_rgba(c, .93, .95, .98, alpha);
-    cairo_move_to(c, cx - e.width / 2 - e.x_bearing, y);
-    cairo_show_text(c, s.c_str());
+enum Tone { BLACK, TILE, WHITE, PURPLE };
+static void tone(cairo_t *c, Tone t) {
+    constexpr double rgb[][3] = {{0, 0, 0}, {.141, .141, .141}, {1, 1, 1}, {.298, .004, .604}};
+    cairo_set_source_rgb(c, rgb[t][0], rgb[t][1], rgb[t][2]);
 }
-static void icon(cairo_t *c, int i, const Box &b) {
-    const double cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.w * .24;
-    cairo_set_line_width(c, b.w * .045);
-    cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND);
-    if (i == LINUX) {            // terminal prompt
-        cairo_set_source_rgb(c, .40, .78, 1);
-        cairo_move_to(c, cx - r, cy - r * .8); cairo_line_to(c, cx - r * .1, cy); cairo_line_to(c, cx - r, cy + r * .8); cairo_stroke(c);
-        cairo_move_to(c, cx + r * .15, cy + r * .8); cairo_line_to(c, cx + r, cy + r * .8); cairo_stroke(c);
-    } else if (i == ANDROID) {   // robot head
-        cairo_set_source_rgb(c, .24, .86, .52);
-        cairo_arc(c, cx, cy + r * .6, r, M_PI, 2 * M_PI); cairo_close_path(c); cairo_fill(c);
-        for (int s : {-1, 1}) { cairo_move_to(c, cx + s * r * .5, cy - r * .2); cairo_line_to(c, cx + s * r * .85, cy - r * .85); cairo_stroke(c); }
-        cairo_set_source_rgb(c, .08, .10, .14);
-        for (int s : {-1, 1}) { cairo_arc(c, cx + s * r * .42, cy + r * .15, r * .1, 0, 2 * M_PI); cairo_fill(c); }
-    } else {                     // power
-        cairo_set_source_rgb(c, 1, .45, .42);
-        cairo_arc(c, cx, cy, r * .9, -M_PI / 3, 4 * M_PI / 3); cairo_stroke(c);
-        cairo_move_to(c, cx, cy - r * 1.1); cairo_line_to(c, cx, cy - r * .1); cairo_stroke(c);
+static void rounded(cairo_t *c, const Box &b, double r, Tone t) {
+    cairo_new_path(c);
+    cairo_arc(c, b.x + b.w - r, b.y + r, r, -M_PI / 2, 0); cairo_arc(c, b.x + b.w - r, b.y + b.h - r, r, 0, M_PI / 2);
+    cairo_arc(c, b.x + r, b.y + b.h - r, r, M_PI / 2, M_PI); cairo_arc(c, b.x + r, b.y + r, r, M_PI, 3 * M_PI / 2);
+    cairo_close_path(c); tone(c, t); cairo_fill(c);
+}
+// width > 0 centres the text in [x, x + width]; y is the middle of the line
+static void text(cairo_t *c, const std::string &s, double x, double y, double size, bool bold, Tone t, double width = 0) {
+    cairo_text_extents_t e; cairo_font_extents_t f;
+    cairo_select_font_face(c, "Nunito", CAIRO_FONT_SLANT_NORMAL, bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+    cairo_set_font_size(c, size); cairo_text_extents(c, s.c_str(), &e); cairo_font_extents(c, &f);
+    cairo_move_to(c, width > 0 ? x + (width - e.x_advance) / 2 : x, y + (f.ascent - f.descent) / 2);
+    tone(c, t); cairo_show_text(c, s.c_str());
+}
+static void outline(cairo_t *c, const char *d, double x, double y, double scale, Tone t) {
+    cairo_save(c); cairo_translate(c, x, y); cairo_scale(c, scale, scale); cairo_new_path(c);
+    auto num = [&] { char *end; const double v = strtod(d, &end); d = end; return v; };
+    while (*d) {
+        const char op = *d++;
+        if (op == 'M') { const double a = num(), b = num(); cairo_move_to(c, a, b); }
+        else if (op == 'L') { const double a = num(), b = num(); cairo_line_to(c, a, b); }
+        else if (op == 'C') { double v[6]; for (auto &n : v) n = num(); cairo_curve_to(c, v[0], v[1], v[2], v[3], v[4], v[5]); }
+        else if (op == 'Z') cairo_close_path(c);
     }
+    cairo_set_fill_rule(c, CAIRO_FILL_RULE_EVEN_ODD); tone(c, t); cairo_fill(c); cairo_restore(c);
+}
+static void logo(cairo_t *c, double cx, double y, double h) { outline(c, logo_path, cx - h * 675 / 915 / 2, y, h / 915, PURPLE); }
+static void chip(cairo_t *c, double x, double y, double z) {   // purple is too dark for black, so it sits on white
+    rounded(c, {x, y, z, z}, z * .22, WHITE); logo(c, x + z / 2, y + z * .13, z * .74);
+}
+static void robot(cairo_t *c, double cx, double y, double w, Tone t, Tone eye) {
+    tone(c, t); cairo_new_path(c); cairo_arc(c, cx, y + w * .72, w / 2, M_PI, 2 * M_PI); cairo_close_path(c); cairo_fill(c);
+    cairo_set_line_width(c, w * .07); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND);
+    for (int s : {-1, 1}) { cairo_move_to(c, cx + s * w * .33, y + w * .06); cairo_line_to(c, cx + s * w * .20, y + w * .28); cairo_stroke(c); }
+    tone(c, eye);
+    for (int s : {-1, 1}) { cairo_new_path(c); cairo_arc(c, cx + s * w * .21, y + w * .495, w * .045, 0, 2 * M_PI); cairo_fill(c); }
+}
+static void power(cairo_t *c, double cx, double cy, double r, Tone t) {
+    tone(c, t); cairo_set_line_width(c, 4); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); cairo_new_path(c);
+    cairo_arc(c, cx, cy, r, -M_PI / 3, 4 * M_PI / 3); cairo_stroke(c);
+    cairo_move_to(c, cx, cy - r * 1.2); cairo_line_to(c, cx, cy - r * .1); cairo_stroke(c);
 }
 static void draw(cairo_t *c, double W, double H, const Menu &m, const std::string &note) {
-    const double u = std::min(W, H);
-    cairo_set_source_rgb(c, .055, .065, .09);
-    cairo_paint(c);
-    cairo_select_font_face(c, "sans-serif", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
-    for (int i = 0; i < COUNT; ++i) {
-        const auto b = box(i, W, H);
-        const double r = b.w * .14;
-        cairo_new_path(c);
-        cairo_arc(c, b.x + b.w - r, b.y + r, r, -M_PI / 2, 0); cairo_arc(c, b.x + b.w - r, b.y + b.h - r, r, 0, M_PI / 2);
-        cairo_arc(c, b.x + r, b.y + b.h - r, r, M_PI / 2, M_PI); cairo_arc(c, b.x + r, b.y + r, r, M_PI, 3 * M_PI / 2);
-        cairo_close_path(c);
-        const double fill = i == m.sel ? .20 : .10;
-        cairo_set_source_rgb(c, fill, fill + .02, fill + .06);
-        cairo_fill_preserve(c);
-        cairo_set_line_width(c, u * .004);
-        cairo_set_source_rgba(c, .40, .78, 1, i == m.sel ? 1 : 0);
-        cairo_stroke(c);
-        icon(c, i, b);
-        text(c, names[i], b.x + b.w / 2, b.y + b.h + u * .055, u * .034, i == m.sel ? 1 : .65);
+    const double k = fit(W, H);
+    tone(c, BLACK); cairo_paint(c);
+    cairo_save(c); cairo_translate(c, (W - DW * k) / 2, (H - DH * k) / 2); cairo_scale(c, k, k);
+    chip(c, 72, 60, 84); text(c, "Project", 178, 84, 22, false, WHITE); text(c, "Aocsyslabs", 178, 116, 34, true, WHITE);
+    outline(c, github_path, 1289, 982, 26 / 16., WHITE); text(c, "github.com/aocslabs", 1328, 995, 21, true, WHITE);
+    const auto &l = boxes[LANGUAGE]; rounded(c, l, l.h / 2, TILE);
+    rounded(c, {l.x + 4 + (english ? l.w / 2 - 4 : 0), l.y + 4, l.w / 2 - 4, l.h - 8}, l.h / 2 - 4, WHITE);
+    text(c, "Indonesia", l.x, l.y + l.h / 2, 20, !english, english ? WHITE : BLACK, l.w / 2);
+    text(c, "English", l.x + l.w / 2, l.y + l.h / 2, 20, english, english ? BLACK : WHITE, l.w / 2);
+    if (m.done >= 0) {
+        const char *title = m.done == ANDROID ? T("Membuka Android", "Opening Android") : m.done == LINUX ? T("Membuka Linux", "Opening Linux") : T("Mematikan tablet", "Turning off");
+        if (m.done == ANDROID) robot(c, 800, 360, 168, WHITE, BLACK); else if (m.done == LINUX) chip(c, 722, 356, 156); else power(c, 800, 450, 60, WHITE);
+        text(c, title, 0, 594, 48, true, WHITE, DW);
+        if (m.done == ANDROID) text(c, T("Tablet mulai ulang sekali. Ini biasanya selesai dalam satu menit.", "The tablet restarts once. This usually takes less than a minute."), 0, 654, 24, false, WHITE, DW);
+        cairo_restore(c); return;
     }
-    std::string line = !note.empty() ? note
-        : m.done == ANDROID ? "Memulai ulang ke Android..." : m.done == LINUX ? "Memulai Linux..." : m.done == POWEROFF ? "Mematikan..."
-        : m.left > 0 ? std::string(names[m.sel]) + " dalam " + std::to_string(m.left) + " detik" : "";
-    text(c, line, W / 2, H * .80, u * .028, .9);
-    text(c, "Volume: pindah    Power: pilih    atau sentuh ikon", W / 2, H * .93, u * .022, .6);
+    text(c, T("Pilih sistem", "Choose a system"), 420, 242, 40, true, WHITE);
+    for (int i = 0; i < 2; ++i) {
+        const auto &b = boxes[i]; const bool on = i == m.sel; const Tone bg = on ? WHITE : TILE, fg = on ? BLACK : WHITE;
+        rounded(c, b, 28, bg);
+        if (i == ANDROID) robot(c, b.x + 180, 350, 150, fg, bg); else if (on) logo(c, b.x + 180, 344, 134); else chip(c, b.x + 112, 344, 136);
+        text(c, i == LINUX ? "Linux" : "Android", b.x, 529, 36, true, fg, b.w);
+        text(c, i == LINUX ? "Project Aocsyslabs" : "HyperOS", b.x, 573, 21, false, fg, b.w);
+    }
+    const bool off = m.sel == POWEROFF; rounded(c, boxes[POWEROFF], 24, off ? WHITE : TILE);
+    power(c, 708, 713, 14, off ? BLACK : WHITE); text(c, T("Matikan tablet", "Turn off tablet"), 742, 712, 25, true, off ? BLACK : WHITE);
+    if (const auto cut = note.find('\n'); cut != std::string::npos) {
+        text(c, note.substr(0, cut), 0, 808, 26, true, WHITE, DW); text(c, note.substr(cut + 1), 0, 846, 26, true, WHITE, DW);
+    } else if (m.left > 0) {
+        static const char *const id[] = {"Masuk ke Linux", "Masuk ke Android", "Mati"}, *const en[] = {"Opening Linux", "Opening Android", "Turning off"};
+        text(c, std::string(T(id[m.sel], en[m.sel])) + T(" dalam ", " in ") + std::to_string(m.left) + T(" detik", m.left == 1 ? " second" : " seconds"), 0, 818, 26, true, WHITE, DW);
+        rounded(c, {680, 852, 240, 6}, 3, TILE); rounded(c, {680, 852, std::max(6., 24. * m.left), 6}, 3, WHITE);
+    } else {
+        static const char *const id[] = {"Tekan power untuk membuka Linux", "Tekan power untuk membuka Android", "Tekan power untuk mematikan tablet"};
+        static const char *const en[] = {"Press power to open Linux", "Press power to open Android", "Press power to turn off the tablet"};
+        text(c, T(id[m.sel], en[m.sel]), 0, 818, 26, true, WHITE, DW);
+    }
+    text(c, T("Volume untuk pindah", "Volume to move"), 72, 995, 21, false, WHITE); text(c, T("Power untuk membuka", "Power to open"), english ? 284 : 330, 995, 21, false, WHITE);
+    text(c, T("Atau sentuh pilihannya", "Or tap a choice"), english ? 476 : 604, 995, 21, false, WHITE);
+    cairo_restore(c);
 }
-
 static int self_test() {
     Menu m; m.key(KEY_VOLUMEDOWN); assert(m.sel == ANDROID && m.left == -1 && m.done == -1);
     m.tick(); assert(m.done == -1);                                    // countdown stays cancelled
@@ -117,12 +157,11 @@ static int self_test() {
     m.key(KEY_POWER); assert(m.done == POWEROFF);
     Menu t; t.left = 2; t.tick(); assert(t.done == -1); t.tick(); assert(t.done == LINUX);
     for (auto [W, H] : {std::pair{3200., 2136.}, {2136., 3200.}}) {
-        for (int i = 0; i < COUNT; ++i) {
-            const auto b = box(i, W, H);
-            assert(b.x >= 0 && b.x + b.w <= W && hit(b.x + b.w / 2, b.y + b.h / 2, W, H) == i);
-        }
+        const double k = fit(W, H), ox = (W - DW * k) / 2, oy = (H - DH * k) / 2;
+        for (int i = 0; i < TARGETS; ++i) assert(hit(ox + (boxes[i].x + boxes[i].w / 2) * k, oy + (boxes[i].y + boxes[i].h / 2) * k, W, H) == i);
         assert(hit(1, 1, W, H) == -1);
     }
+    Menu l; l.left = -1; const bool before = english; l.tap(LANGUAGE); assert(english != before && l.done == -1 && l.sel == LINUX); english = before;
     puts("self-test ok");
     return 0;
 }
@@ -219,14 +258,24 @@ static std::vector<Input> inputs() {
 }
 static bool ok(const char *cmd) { return std::system(cmd) == 0; }
 
+static void remember(const char *name, const std::string &value) {
+    std::error_code ec; fs::create_directories(state_dir, ec); std::ofstream(fs::path(state_dir) / name) << value;
+}
+static void load_language() {       // last choice in the menu, else the language of the installed system
+    std::string v;
+    if (std::ifstream f(fs::path(state_dir) / "lang"); f >> v) { english = v == "en"; return; }
+    std::ifstream f("/etc/locale.conf"); while (std::getline(f, v)) if (v.starts_with("LANG=")) english = v.find("id_") == std::string::npos;
+}
+
 int main(int argc, char **argv) {
+    load_language();
     if (argc == 2 && !strcmp(argv[1], "--self-test")) return self_test();
     if (argc == 3 && !strcmp(argv[1], "--preview")) {
         auto *s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, 3200, 2136); auto *c = cairo_create(s);
         draw(c, 3200, 2136, Menu{}, ""); return cairo_surface_write_to_png(s, argv[2]) != CAIRO_STATUS_SUCCESS;
     }
     Menu m; std::string note;
-    { std::ifstream f(state_file); int last = -1; if (f >> last && (last == LINUX || last == ANDROID)) m.sel = last; }
+    { std::ifstream f(fs::path(state_dir) / "last"); int last = -1; if (f >> last && (last == LINUX || last == ANDROID)) m.sel = last; }
     Screen s;
     if (!s.init() || !s.show(m, note)) return 0;
     auto in = inputs();
@@ -243,7 +292,8 @@ int main(int argc, char **argv) {
                 if (i.touch && e.type == EV_ABS && e.code == ABS_MT_POSITION_X) i.x = double(e.value - i.ax.minimum) / (i.ax.maximum - i.ax.minimum);
                 else if (i.touch && e.type == EV_ABS && e.code == ABS_MT_POSITION_Y) i.y = double(e.value - i.ay.minimum) / (i.ay.maximum - i.ay.minimum);
                 else if (e.type == EV_KEY && e.code == BTN_TOUCH && !e.value && i.x >= 0 && i.y >= 0) {  // act on release
-                    double x, y; s.raw_to_ui(i.x, i.y, x, y); m.left = -1; m.tap(hit(x, y, s.W, s.H)); i.x = i.y = -1; dirty = true;
+                    double x, y; s.raw_to_ui(i.x, i.y, x, y); const int at = hit(x, y, s.W, s.H);
+                    m.left = -1; m.tap(at); if (at == LANGUAGE) remember("lang", english ? "en" : "id"); dirty = true;  // keep x/y: the kernel omits unchanged coordinates on the next touch
                 } else if (e.type == EV_KEY && e.value == 1) { m.key(e.code); dirty = true; }
             }
         }
@@ -251,10 +301,12 @@ int main(int argc, char **argv) {
         if (m.done < 0) { if (dirty && !s.show(m, note)) return 0; continue; }
         note.clear();
         s.show(m, note);
-        if (m.done != POWEROFF) { std::error_code ec; fs::create_directories(fs::path(state_file).parent_path(), ec); std::ofstream(state_file) << m.done; }
+        if (m.done != POWEROFF) remember("last", std::to_string(m.done));
         if (m.done == LINUX) return 0;
         if (m.done == POWEROFF ? ok("systemctl poweroff --no-block") : ok("/usr/local/sbin/uke-slot a && systemctl reboot --no-block")) { pause(); return 0; }
-        note = "Gagal. Lihat: journalctl -u uke-bootmenu"; m.done = -1; m.left = -1; m.sel = LINUX;
+        note = m.done == ANDROID ? T("Android belum bisa dibuka. Linux tetap aman.\nPilih Android untuk mencoba lagi.", "Android could not be opened. Linux is still safe.\nChoose Android to try again.")
+                                 : T("Tablet belum bisa dimatikan.\nTahan tombol power 10 detik untuk mematikan paksa.", "The tablet could not be turned off.\nHold the power button for 10 seconds to force it off.");
+        m.done = -1; m.left = -1; m.sel = LINUX;
         if (!s.show(m, note)) return 0;
     }
 }

@@ -1,0 +1,66 @@
+#!/usr/bin/python3
+"""Copy Xiaomi's firmware from this tablet's own Android partitions into Linux.
+
+The public image ships without it because only Xiaomi and Qualcomm may distribute it.
+Runs once, before udev loads drivers. Reads Android partitions read-only and never writes to them.
+usage: uke-firmware-import [--root DIR]     manifest: DEST <tab> VOLUME <tab> PATH
+"""
+import os, pathlib, shutil, subprocess, sys, tempfile
+SHARE = pathlib.Path('/usr/share/aocsyslabs')
+STAMP = pathlib.Path('/var/lib/uke-firmware/imported')
+PHYSICAL = {'modem': ('modem_a', 'vfat'), 'bt': ('bluetooth_a', 'vfat'), 'dsp': ('dsp_a', 'ext4')}
+LOGICAL = {'vendor': 'vendor_a', 'odm': 'odm_a'}
+
+def run(*cmd): return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+def partition(label):
+    # udev is not running yet, so /dev/disk/by-partlabel does not exist
+    for uevent in pathlib.Path('/sys/class/block').glob('*/uevent'):
+        if f'PARTNAME={label}' in uevent.read_text().splitlines(): return f'/dev/{uevent.parent.name}'
+    raise RuntimeError(f'partition {label} not found')
+def mount(source, where, kind, offset=0, size=0):
+    where.mkdir()
+    options = 'ro,nosuid,nodev,noexec' + (',noload' if kind == 'ext4' else '')
+    if size: options += f',loop,offset={offset},sizelimit={size}'
+    run('mount', '-t', kind, '-o', options, source, str(where))
+def super_volumes(work):
+    """vendor_a and odm_a live inside super; upstream's reader checks geometry and checksums."""
+    source = partition('super'); size = int(run('blockdev', '--getsize64', source))
+    with open(source, 'rb') as disk:
+        geometry = disk.read(12288); limit = int.from_bytes(geometry[4136:4140], 'little')
+        if not 512 <= limit <= 1 << 20: raise RuntimeError('unsupported super layout')
+        (work / 'geometry').write_bytes(geometry); (work / 'metadata').write_bytes(disk.read(limit))
+    table = run('bash', '/usr/libexec/uke-oem-resources/read-super.sh', str(work / 'geometry'), str(work / 'metadata'), str(size))
+    rows = {r[0]: r for r in (line.split('\t') for line in table.splitlines())}
+    for name, label in LOGICAL.items():
+        _, _, count, length, extent = rows[label]
+        if count != '1': raise RuntimeError(f'{label} is split into several parts')
+        start, sectors = map(int, extent.split(':'))
+        with open(source, 'rb') as disk:  # HyperOS uses EROFS for some volumes and ext4 for others
+            disk.seek(start * 512 + 1024); kind = 'erofs' if disk.read(4) == b'\xe2\xe1\xf5\xe0' else 'ext4'
+        mount(source, work / name, kind, start * 512, sectors * 512)
+
+def main(root):
+    manifest = [l.split('\t') for l in (SHARE / 'firmware.tsv').read_text().splitlines() if l and l[0] != '#']
+    work = pathlib.Path(tempfile.mkdtemp(prefix='uke-fw-', dir='/run'))
+    try:
+        for name, (label, kind) in PHYSICAL.items(): mount(partition(label), work / name, kind)
+        super_volumes(work)
+        missing = [p for _, v, p in manifest if not (work / v / p).is_file()]
+        if missing: raise RuntimeError(f'{len(missing)} files missing on Android, first: {missing[0]}')
+        for dest, volume, path in manifest:
+            target = root / dest.lstrip('/'); target.parent.mkdir(parents=True, exist_ok=True)
+            part = target.with_name(target.name + '.part'); shutil.copyfile(work / volume / path, part); part.chmod(0o644); part.replace(target)
+        os.sync()
+        if root == pathlib.Path('/'):
+            run('restorecon', '-R', '/usr/lib/firmware', '/usr/share/uke-sensors')
+            STAMP.parent.mkdir(parents=True, exist_ok=True); STAMP.write_text(f'{len(manifest)} files\n')
+        print(f'imported {len(manifest)} firmware files from this tablet')
+    finally:
+        for name in (*PHYSICAL, *LOGICAL): subprocess.run(['umount', str(work / name)], capture_output=True)
+        shutil.rmtree(work, ignore_errors=True)
+
+if __name__ == '__main__':
+    if os.geteuid(): sys.exit('root required')
+    try: main(pathlib.Path(sys.argv[2] if sys.argv[1:2] == ['--root'] else '/'))
+    except (RuntimeError, OSError, subprocess.CalledProcessError, KeyError) as e:
+        sys.exit(f'uke-firmware-import: {e} {getattr(e, "stderr", "") or ""}')
