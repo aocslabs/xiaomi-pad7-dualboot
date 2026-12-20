@@ -53,7 +53,7 @@
 | Pemantau sistem | 1,04 dtk | **0,31 dtk** |
 | Terminal | 0,28 dtk | **0,12 dtk** |
 
-Diukur di satu Pad 7, 21 Desember 2026. Aplikasi KDE yang sudah cepat (KWrite, Gwenview, Okular, Dolphin) dipertahankan, karena padanan Rust-nya tidak lebih baik. [Cara ukur dan rinciannya](kde/README.md).
+Diukur di satu Pad 7, 21 Desember 2026. Aplikasi KDE yang sudah cepat (KWrite, Gwenview, Dolphin) dipertahankan, karena padanan Rust-nya tidak lebih baik. [Cara ukur dan rinciannya](kde/README.md).
 
 > Semua ini ada di kode, tetapi **belum ada di image rilis v0.2.0-alpha.1**. Pilihan versi di installer masih [desain](design/pratinjau/pemasang-pilih-versi.png).
 

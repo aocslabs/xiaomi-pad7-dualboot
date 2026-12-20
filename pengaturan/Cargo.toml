@@ -10,7 +10,7 @@ eframe = { version = "0.31", default-features = false, features = ["glow", "wayl
 serde_json = "1"
 quick-xml = "0.36"
 flate2 = "1"
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 
 [[bin]]
 name = "uke-pengaturan"

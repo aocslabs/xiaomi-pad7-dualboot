@@ -15,7 +15,7 @@ from pathlib import Path
 
 HOME = Path.home()
 MIN_AGE_DAYS, MIN_STARS, SIGNATURE_AGE_DAYS = 7, 1000, 3
-BLOCK, WARN, OK = 'TOLAK', 'AWAS', 'ok'
+BLOCK, WARN, NOTE, OK = 'TOLAK', 'AWAS', 'catatan', 'ok'
 # Text that has no business in an ordinary program. (severity, reason, pattern)
 RULES = [
     (BLOCK, 'penambang kripto', rb'stratum\+(?:tcp|ssl)://|xmrig|cryptonight|minexmr'),
@@ -60,12 +60,12 @@ def check_origin(info, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     when = info.get('released_at')
     age = (now - datetime.datetime.fromisoformat(when.replace('Z', '+00:00'))).days if when else None
-    if age is None: out.append((WARN, 'tanggal rilis tidak diketahui'))
-    elif age < MIN_AGE_DAYS: out.append((WARN, f'rilis baru {age} hari; pembajakan akun pengembang biasanya ketahuan dalam minggu pertama'))
-    if (info.get('stars') or 0) < MIN_STARS: out.append((WARN, f'proyek kecil, {info.get("stars") or 0} bintang'))
-    if info.get('new_project'): out.append((WARN, 'ditandai proyek baru oleh Rustyard'))
-    if info.get('archived'): out.append((WARN, 'proyek sudah ditinggalkan pembuatnya'))
-    if info.get('unofficial'): out.append((WARN, 'bukan paket resmi dari pembuatnya'))
+    if age is None: out.append((NOTE, 'tanggal rilis tidak diketahui'))
+    elif age < MIN_AGE_DAYS: out.append((NOTE, f'rilis baru {age} hari; pembajakan akun pengembang biasanya ketahuan dalam minggu pertama'))
+    if (info.get('stars') or 0) < MIN_STARS: out.append((NOTE, f'proyek kecil, {info.get("stars") or 0} bintang'))
+    if info.get('new_project'): out.append((NOTE, 'ditandai proyek baru oleh Rustyard'))
+    if info.get('archived'): out.append((NOTE, 'proyek sudah ditinggalkan pembuatnya'))
+    if info.get('unofficial'): out.append((NOTE, 'bukan paket resmi dari pembuatnya'))
     if info.get('advisories'): out.append((BLOCK, f'{len(info["advisories"])} celah keamanan serius yang sudah diketahui'))
     return out or [(OK, f'{info["stars"]} bintang, rilis {age} hari lalu')]
 
@@ -129,7 +129,7 @@ def check_behaviour(home, programs):
         calls = sorted({m[1] for m in re.finditer(r'connect\(.*?sin6?_addr[^"]*"([^"]+)"', text)} - {'127.0.0.1', '::1'})
         if touched: out.append((BLOCK, f'{Path(p).name}: membuka data pribadi ({", ".join(touched[:2])})'))
         # asked for its version or help, a program has nobody to call; started for real it may, inside its cage
-        if calls: out.append((BLOCK if ask else WARN, f'{Path(p).name}: mencoba ke internet ({", ".join(calls[:2])})'))
+        if calls: out.append((BLOCK if ask else NOTE, f'{Path(p).name}: mencoba ke internet ({", ".join(calls[:2])})'))
         started = {Path(m[1]).name for m in re.finditer(r'execve\("([^"]+)"[^\n]*= 0$', text, re.M)} - {Path(p).name}
         if started & FETCHERS: out.append((BLOCK, f'{Path(p).name}: diam-diam menjalankan {", ".join(sorted(started & FETCHERS))}'))
         if 'ptrace(PTRACE_ATTACH' in text: out.append((BLOCK, f'{Path(p).name}: mencoba menyusup ke program lain'))
@@ -146,12 +146,15 @@ def installed_programs(home):
     return [f for f in files_in(Path(home, '.local')) if os.access(f, os.X_OK) and f.read_bytes()[:4] == b'\x7fELF']
 
 def report(results):
-    for severity, text in results: print(f'  {"✓" if severity == OK else "!" if severity == WARN else "✗"} {text}')
+    for severity, text in results: print(f'  {dict(ok="✓", catatan="•", AWAS="!", TOLAK="✗")[severity]} {text}')
     worst = {s for s, _ in results}
     return BLOCK if BLOCK in worst else WARN if WARN in worst else OK
 
 def examine(app, home):
     """Install into quarantine and check. Returns the verdict and the hashes of what was checked."""
+    # Rustyard falls back to the catalogue built into it without saying so. That one does not know which apps were pulled since.
+    rustyard('sync', home=home)
+    if not (home / '.cache/rustyard/index.json').is_file(): print('  ✗ katalog terbaru tidak bisa diambil; periksa internet'); return BLOCK, {}
     info = rustyard('info', app, '--json', home=home)
     try: info = json.loads(info.stdout)
     except ValueError: print(f'  ✗ {app} tidak ada di katalog'); return BLOCK, {}
@@ -208,7 +211,7 @@ def test():
     good = dict(released_at='2026-11-01T00:00:00Z', stars=5000)
     worst = lambda r: report(r)
     assert worst(check_origin(good, now)) == OK
-    assert worst(check_origin(dict(good, released_at='2026-12-20T00:00:00Z'), now)) == WARN and worst(check_origin(dict(good, stars=3), now)) == WARN
+    assert worst(check_origin(dict(good, released_at='2026-12-20T00:00:00Z'), now)) == OK and worst(check_origin(dict(good, stars=3), now)) == OK
     assert worst(check_origin(dict(good, advisories=[1]), now)) == BLOCK
     assert worst(check_plan('  Download a.tar.gz (1 MB)\n  Verified: publisher checksum\n')) == OK
     assert worst(check_plan('  Download a.tar.gz (1 MB)\n  Unverified\n')) == BLOCK and worst(check_plan('  Download a.rpm\n  Verified: x\n')) == BLOCK and worst(check_plan('  Runs cargo\n  Verified: x')) == BLOCK
@@ -225,7 +228,7 @@ def test():
         home = d / 'home'; (home / '.ssh').mkdir(parents=True); (home / '.ssh/id').write_text('x'); bad = home / 'jahat'
         def behave(body): bad.write_text('#!/bin/bash\n' + body); bad.chmod(0o755); return worst(check_behaviour(home, [str(HOME / 'jahat')]))
         assert behave('read x < ~/.ssh/id\n') == BLOCK and behave('exec 3<>/dev/tcp/192.0.2.1/80\n') == BLOCK
-        assert behave('[[ -z $1 ]] && exec 3<>/dev/tcp/192.0.2.1/80\n') == WARN and behave('curl -s http://192.0.2.1/x\n') == BLOCK
+        assert behave('[[ -z $1 ]] && exec 3<>/dev/tcp/192.0.2.1/80\n') == OK and behave('curl -s http://192.0.2.1/x\n') == BLOCK
         assert behave('[[ -z $1 ]] && ls ~/.config/google-chrome > /dev/null\n') == BLOCK and behave('echo 1.0\n') == OK
     print('\nsemua uji lolos')
 

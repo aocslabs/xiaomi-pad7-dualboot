@@ -111,8 +111,8 @@ fn set_blur(b: &Blur) -> Result<(), String> {
 // --- the window
 
 #[derive(Clone, Copy, PartialEq)]
-enum Page { Wifi, Bluetooth, Sound, Screen, Power, Look, Windows, About, All }
-const PAGES: [(Page, &str, &str); 9] = [(Page::Wifi, "📶", "Wi-Fi"), (Page::Bluetooth, "🔗", "Bluetooth"), (Page::Sound, "🔊", "Suara"), (Page::Screen, "🖥", "Layar"), (Page::Power, "🔋", "Baterai"), (Page::Look, "🖼", "Tampilan"), (Page::Windows, "🗖", "Jendela"), (Page::About, "ℹ", "Tentang"), (Page::All, "⚙", "Semua pengaturan")];
+enum Page { Wifi, Bluetooth, Sound, Screen, Power, Look, About, All }
+const PAGES: [(Page, &str, &str); 8] = [(Page::Wifi, "📶", "Wi-Fi"), (Page::Bluetooth, "🔗", "Bluetooth"), (Page::Sound, "🔊", "Suara"), (Page::Screen, "🖥", "Layar"), (Page::Power, "🔋", "Baterai"), (Page::Look, "🖼", "Tampilan"), (Page::About, "ℹ", "Tentang"), (Page::All, "⚙", "Semua pengaturan")];
 
 enum News {
     Wifi(bool, Vec<Net>), Bluetooth(bool, Vec<Device>), Sound([(f32, bool); 2]), Screen(Option<Screen>, f32), Power(String, Vec<String>, String), Look(Vec<String>), Windows(String, Blur, Vec<(String, String)>), About(Vec<(String, String)>, (f32, f32)), All(Vec<(String, String)>),
@@ -121,7 +121,7 @@ enum News {
 struct App {
     page: Page, tx: mpsc::Sender<News>, rx: mpsc::Receiver<News>, busy: Option<&'static str>, note: Option<String>, loaded: Option<Instant>, slid: Instant,
     wifi: (bool, Vec<Net>), join: Option<String>, password: String, reveal: bool, bluetooth: (bool, Vec<Device>), sound: [(f32, bool); 2], screen: Option<Screen>, bright: f32,
-    power: (String, Vec<String>, String), walls: Vec<String>, buttons: String, blur: Blur, apps: Vec<(String, String)>, about: (Vec<(String, String)>, (f32, f32)), all: Vec<(String, String)>, search: String,
+    power: (String, Vec<String>, String), walls: Vec<String>, buttons: String, blur: Blur, apps: Vec<(String, String)>, about: (Vec<(String, String)>, (f32, f32)), all: Vec<(String, String)>, search: String, pics: Pictures, hand: Hand,
 }
 
 impl App {
@@ -130,7 +130,7 @@ impl App {
         let (tx, rx) = mpsc::channel();
         let wanted = std::env::args().nth(1).unwrap_or_default();
         let page = PAGES.iter().find(|p| p.2.to_lowercase() == wanted).map_or(Page::Wifi, |p| p.0);
-        let mut a = App { page, tx, rx, busy: None, note: None, loaded: None, slid: Instant::now(), wifi: (true, vec![]), join: None, password: String::new(), reveal: false, bluetooth: (true, vec![]), sound: [(0., false); 2], screen: None, bright: 0.5, power: Default::default(), walls: vec![], buttons: String::new(), blur: Blur::default(), apps: vec![], about: Default::default(), all: vec![], search: String::new() };
+        let mut a = App { page, tx, rx, busy: None, note: None, loaded: None, slid: Instant::now(), wifi: (true, vec![]), join: None, password: String::new(), reveal: false, bluetooth: (true, vec![]), sound: [(0., false); 2], screen: None, bright: 0.5, power: Default::default(), walls: vec![], buttons: String::new(), blur: Blur::default(), apps: vec![], about: Default::default(), all: vec![], search: String::new(), pics: Pictures::new(&cc.egui_ctx), hand: Hand::default() };
         a.load(&cc.egui_ctx);
         a
     }
@@ -159,18 +159,20 @@ impl App {
                 let list = out("powerprofilesctl", &["list"]);
                 News::Power(format!("{}%, {state}", read("capacity")), list.lines().filter(|l| l.ends_with(':') && !l.starts_with("    ")).map(|l| l.trim_matches([' ', '*', ':']).to_string()).collect(), out("powerprofilesctl", &["get"]).trim().into())
             }),
-            Page::Look => self.work(ctx, || {
+            Page::Look => {
+                self.work(ctx, || {
                 let home = std::env::var("HOME").unwrap_or_default();
                 let mut v: Vec<String> = ["/usr/share/aocsyslabs/wallpaper".to_string(), format!("{home}/Pictures/Wallpapers"), format!("{home}/Gambar")].iter().flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten()).map(|e| e.path().to_string_lossy().into_owned()).filter(|p| [".png", ".jpg", ".jpeg", ".webp"].iter().any(|x| p.to_lowercase().ends_with(x)) && !p.ends_with("/masuk.png")).collect();
                 v.sort();
                 v.dedup_by(|a, b| a.rsplit('/').next() == b.rsplit('/').next());
                 News::Look(v)
-            }),
-            Page::Windows => self.work(ctx, || {
+            });
+                self.work(ctx, || {
                 let lib = out("kreadconfig6", &["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library"]);
                 let theme = out("kreadconfig6", &["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme"]);
                 News::Windows(if lib.contains("aurorae") { theme.trim().trim_start_matches("__aurorae__svg__").into() } else { "Breeze".into() }, parse_blur(&std::fs::read_to_string(own("blur")).unwrap_or_default()), programs())
-            }),
+            });
+            }
             Page::About => self.work(ctx, || {
                 let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
                 let name = os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("").trim_matches('"').to_string();
@@ -285,11 +287,31 @@ impl App {
     }
     fn look(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
-        ui.label(RichText::new("Wallpaper").color(DIM));
-        for p in self.walls.clone() {
+        ui.label(RichText::new("Wallpaper, ketuk untuk memasang").color(DIM));
+        let across = (ui.available_width() / 250.).floor().max(2.);
+        let size = Vec2::new((ui.available_width() - (across - 1.) * 10.) / across, (ui.available_width() / across - 10.) * 0.66);
+        ui.horizontal_wrapped(|ui| for p in self.walls.clone() {
             let name = p.rsplit('/').next().unwrap_or(&p).rsplit_once('.').map_or("", |x| x.0).replace(['-', '_'], " ");
-            if row(ui, &name, "ketuk untuk pasang", false) { self.change(&ctx, "Memasang wallpaper", move || attempt("plasma-apply-wallpaperimage", &[&p], None)) }
-        }
+            let (rect, r) = ui.allocate_exact_size(size, Sense::click());
+            match self.pics.get(&p) {
+                Pic::Ready(t) => {
+                    // fill the tile, cutting what sticks out
+                    let (z, want) = (t.size_vec2(), size.x / size.y);
+                    let cut = if z.x / z.y > want { Vec2::new(want * z.y / z.x, 1.) } else { Vec2::new(1., z.x / z.y / want) };
+                    egui::Image::new((t.id(), size)).uv(egui::Rect::from_center_size(egui::pos2(0.5, 0.5), cut)).corner_radius(14).paint_at(ui, rect);
+                }
+                Pic::Wait => { ui.painter().rect_filled(rect, 14., CARD); }
+                Pic::None => { ui.painter().rect_filled(rect, 14., CARD); ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "tidak bisa dibaca", FontId::proportional(14.), DIM); }
+            }
+            let strip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - 30.), rect.max);
+            ui.painter().rect_filled(strip, egui::CornerRadius { nw: 0, ne: 0, sw: 14, se: 14 }, Color32::from_black_alpha(150));
+            ui.painter().text(strip.left_center() + Vec2::new(12., 0.), egui::Align2::LEFT_CENTER, &name, FontId::proportional(14.), Color32::WHITE);
+            if r.is_pointer_button_down_on() { ui.painter().rect_stroke(rect, 14., egui::Stroke::new(3.0_f32, ACC), egui::StrokeKind::Inside); }
+            r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &name));
+            if r.clicked() { self.change(&ctx, "Memasang wallpaper", move || attempt("plasma-apply-wallpaperimage", &[&p], None)) }
+        });
+        self.windows(ui);
+        ui.label(RichText::new("Lainnya, dibuka di Pengaturan KDE").color(DIM));
         ui.horizontal_wrapped(|ui| { for (l, k) in [("Warna", "kcm_colors"), ("Ikon", "kcm_icons"), ("Font", "kcm_fonts"), ("Animasi", "kcm_animations"), ("Kursor", "kcm_cursortheme")] { if ui.button(l).clicked() { launch("systemsettings", &[k]) } } });
     }
     fn windows(&mut self, ui: &mut Ui) {
@@ -333,8 +355,10 @@ impl App {
 }
 
 impl eframe::App for App {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) { self.hand.input(ctx, raw) }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.receive(ctx);
+        self.pics.poll(ctx);
         // Pages that change by themselves are read again now and then, but only while the window is looked at.
         let fresh = match self.page { Page::Power | Page::About => 5, Page::Wifi => 15, _ => 3600 };
         if self.busy.is_none() && self.join.is_none() && ctx.input(|i| i.focused) && self.loaded.is_some_and(|t| t.elapsed() > Duration::from_secs(fresh)) { self.load(ctx) }
@@ -358,7 +382,7 @@ impl eframe::App for App {
             if let Some(n) = &self.note { ui.label(RichText::new(format!("Tidak berhasil: {n}")).color(Color32::from_rgb(255, 140, 160))); }
             egui::ScrollArea::vertical().id_salt(self.page as u8).auto_shrink(false).show(ui, |ui| match self.page {
                 Page::Wifi => self.wifi(ui), Page::Bluetooth => self.bluetooth(ui), Page::Sound => self.sound(ui), Page::Screen => self.screen(ui),
-                Page::Power => self.power(ui), Page::Look => self.look(ui), Page::Windows => self.windows(ui), Page::About => self.about(ui), Page::All => self.all(ui),
+                Page::Power => self.power(ui), Page::Look => self.look(ui), Page::About => self.about(ui), Page::All => self.all(ui),
             });
         });
     }

@@ -36,7 +36,7 @@ Waktu buka dan RAM diukur dua kali per aplikasi, yang dicatat kali kedua.
 | File | 0,44 dtk, 85 MB | 0,33 dtk, 77 MB | Dolphin, fiturnya lebih banyak |
 | Editor | 0,25 dtk, 63 MB | 0,30 dtk, 74 MB | KWrite |
 | Gambar | 0,34 dtk, 126 MB | 0,81 dtk, 125 MB | Gwenview |
-| PDF | 0,35 dtk, 124 MB | 0,77 dtk, 385 MB | Okular |
+| PDF | 0,39 dtk, 64 MB | 0,26 dtk, 176 MB | PdfCraft dari Rustyard: lebih cepat dan lebih lengkap, tetapi RAM-nya lebih besar |
 
 Yang diubah:
 
