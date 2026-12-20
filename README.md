@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/brand/banner.png" alt="TuxMetal: real Linux on the metal of your tablet"></p>
 
+<p align="center"><b>English</b> · <a href="README.id.md">Bahasa Indonesia</a></p>
+
 <p align="center">
   <a href="https://github.com/aocslabs/tuxmetal/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aocslabs/tuxmetal/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/aocslabs/tuxmetal/releases"><img alt="Release" src="https://img.shields.io/github/v/release/aocslabs/tuxmetal?include_prereleases&label=release&color=7410D2"></a>
