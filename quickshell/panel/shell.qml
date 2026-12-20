@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
-// Touch shell for Hyprland on the Pad 7: bar, quick settings, launcher, keyboard.
+// Fallback touch panel for Hyprland on the Pad 7: bar, quick settings, launcher.
+// Runs as `qs -c uke-panel` only when Serpantinum is missing; the keyboard is quickshell/keyboard.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -13,7 +14,6 @@ ShellRoot {
     id: root
     property bool launcher: false
     property bool quick: false
-    property bool keyboard: false
     property real brightness: 0.5
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property color bg: "#e6141a22"
@@ -32,7 +32,6 @@ ShellRoot {
     IpcHandler {
         target: "shell"
         function launcher(): void { root.launcher = !root.launcher }
-        function keyboard(): void { root.keyboard = !root.keyboard }
         function quick(): void { root.quick = !root.quick }
     }
 
@@ -106,7 +105,7 @@ ShellRoot {
             }
             Item { Layout.fillWidth: true }
             Btn { label: "Tutup"; visible: Hyprland.activeToplevel !== null; onTapped: ToplevelManager.activeToplevel?.close() }
-            Btn { label: "Keyboard"; on: root.keyboard; onTapped: root.keyboard = !root.keyboard }
+            Btn { label: "Keyboard"; onTapped: root.run(["qs", "-c", "uke-keyboard", "ipc", "call", "keyboard", "toggle"]) }
             Btn {
                 label: (UPower.displayDevice?.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" + (UPower.onBattery ? "  " : " ⚡ ") : "")
                     + Qt.formatDateTime(clock.date, "HH:mm")
@@ -191,63 +190,6 @@ ShellRoot {
                         }
                         MouseArea { anchors.fill: parent; onClicked: { root.launcher = false; cell.modelData.execute() } }
                     }
-                }
-            }
-        }
-    }
-
-    // Never takes focus, so wtype's virtual keyboard reaches the active window.
-    // ponytail: one wtype process per tap; a persistent virtual-keyboard client if typing lags.
-    LazyLoader {
-        active: root.keyboard
-        PanelWindow {
-            id: kb
-            property bool shift: false
-            property bool ctrl: false
-            property bool symbols: false
-            readonly property var letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
-            readonly property var signs: ["1234567890", "@#$%&-+()", "*\"':;!?"]
-            function key(name) { root.run(["wtype"].concat(ctrl ? ["-M", "ctrl"] : [], ["-k", name], ctrl ? ["-m", "ctrl"] : [])); shift = ctrl = false }
-            function type(c) {
-                if (ctrl) return key(c)
-                root.run(["wtype", "--", shift ? c.toUpperCase() : c]); shift = false
-            }
-            anchors { bottom: true; left: true; right: true }
-            implicitHeight: 300
-            color: root.bg
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            component Key: Btn { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 10 }
-            ColumnLayout {
-                anchors { fill: parent; margins: 6 }
-                spacing: 6
-                Repeater {
-                    model: kb.symbols ? kb.signs : kb.letters
-                    RowLayout {
-                        id: row
-                        required property string modelData
-                        required property int index
-                        spacing: 6
-                        Key { visible: row.index === 2; Layout.preferredWidth: 15; label: "Shift"; on: kb.shift; onTapped: kb.shift = !kb.shift }
-                        Repeater {
-                            model: row.modelData.split("")
-                            Key { required property string modelData; label: kb.shift ? modelData.toUpperCase() : modelData; onTapped: kb.type(modelData) }
-                        }
-                        Key { visible: row.index === 2; Layout.preferredWidth: 15; label: "Hapus"; onTapped: kb.key("BackSpace") }
-                    }
-                }
-                RowLayout {
-                    spacing: 6
-                    Key { Layout.preferredWidth: 14; label: kb.symbols ? "abc" : "?123"; on: kb.symbols; onTapped: kb.symbols = !kb.symbols }
-                    Key { label: "Ctrl"; on: kb.ctrl; onTapped: kb.ctrl = !kb.ctrl }
-                    Key { label: "Esc"; onTapped: kb.key("Escape") }
-                    Key { label: "Tab"; onTapped: kb.key("Tab") }
-                    Key { label: "/"; onTapped: kb.type("/") }
-                    Key { Layout.preferredWidth: 40; label: "Spasi"; onTapped: kb.key("space") }
-                    Key { label: "."; onTapped: kb.type(".") }
-                    Key { label: "←"; onTapped: kb.key("Left") }
-                    Key { label: "→"; onTapped: kb.key("Right") }
-                    Key { Layout.preferredWidth: 16; label: "Enter"; onTapped: kb.key("Return") }
                 }
             }
         }

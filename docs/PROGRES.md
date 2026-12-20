@@ -114,9 +114,10 @@ flowchart LR
    ```
 
 4. Selesaikan wizard akun di layar. Kata sandi diketik sendiri oleh pemilik. Pilih sesi **Hyprland** di layar login.
-5. Cek `uke-slot status`, lalu coba `uke-slot a` dan restart. Harus masuk Android.
-6. Baru setelah itu aktifkan menu: `systemctl enable uke-bootmenu`.
-7. Pasang `uke-bootmenu-return.zip` di Magisk, lalu uji bolak-balik 5 kali, termasuk dari mati total.
+5. Jalankan `sudo -E uke-cek` di terminal. Hasilnya satu baris per bagian (CPU, GPU, RAM, layar, sentuh, kamera, Wi-Fi, audio, baterai, Serpantinum). Tempel hasilnya ke issue yang cocok.
+6. Cek `uke-slot status`, lalu coba `uke-slot a` dan restart. Harus masuk Android.
+7. Baru setelah itu aktifkan menu: `systemctl enable uke-bootmenu`.
+8. Pasang `uke-bootmenu-return.zip` di Magisk, lalu uji bolak-balik 5 kali, termasuk dari mati total.
 
 </details>
 
@@ -127,7 +128,10 @@ flowchart LR
 
 - Menu boot: uji mandiri lolos, versi ARM64 juga lolos lewat emulator.
 - `hyprland.lua`: lolos `Hyprland --verify-config` versi 0.57.2.
-- Panel Quickshell: tampil benar di compositor uji (sway), **belum** di Hyprland.
+- Panel cadangan Quickshell: tampil benar di compositor uji (sway), **belum** di Hyprland.
+- Serpantinum 2.7.4: `customize-root.sh` dijalankan utuh pada root Fedora Rawhide ARM64 lewat emulator. Hyprland 0.57.2 dan Quickshell 0.3.2 dari COPR, program bantu dikompilasi untuk ARM64.
+- Serpantinum di layar uji 3200×2136 skala 2 (ukuran layar Pad 7, sway headless): bar, dock, dan peluncur tampil dalam bahasa Indonesia. Keyboard layar bisa dipakai bersamaan.
+- `uke-shell`: tanpa Serpantinum, panel cadangan langsung menyala.
 - `gpt_split.py`: uji mandiri lolos, hasilnya juga dibaca benar oleh `sgdisk` dan kernel.
 
 </details>
@@ -137,6 +141,9 @@ flowchart LR
 - Layar sentuh mungkin butuh data acuan di `/var/lib/uke-touch/reference.bin`. Siapkan mouse atau keyboard USB-C.
 - Arah layar dan skala mungkin perlu disetel (`UKE_MENU_ROTATE`, `UKE_SCALE`).
 - Hyprland belum menjadi sesi bawaan, dan `hyprlock.conf` belum ditulis.
+- Paket Quickshell di COPR dibuat dengan Qt 6.12.0, sedangkan Fedora sudah 6.12.1, dan Quickshell memperingatkan bisa crash. Di uji PC tidak crash. Kalau di tablet crash, Serpantinum, panel cadangan, dan keyboard layar ikut mati. Pilih sesi **Plasma** di layar login sebagai jalan keluar.
+- Kunci layar otomatis sengaja dimatikan sampai ada layar kunci yang bisa dipakai dengan sentuhan ([#25](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/25)).
+- Serpantinum mengambil cuaca dari `open-meteo.com` dan memperkirakan lokasi dari alamat IP (`ipwho.is`, `ipapi.co`).
 
 ## Setelah semua jalan
 
@@ -157,7 +164,7 @@ Butuh Fedora di WSL2. Urutannya:
 |---|---|---|
 | 1 | `scripts/1-build-base.sh` | Root Fedora ARM64 dan RPM kernel |
 | 2 | `scripts/2-copy-root.sh` | Salinan root yang boleh diubah |
-| 3 | `scripts/customize-root.sh` | Hyprland, Quickshell, menu boot |
+| 3 | `scripts/customize-root.sh` | Hyprland, Serpantinum, menu boot. Mengompilasi program Rust di dalam root ARM64, jadi butuh waktu lebih lama |
 | 4 | `scripts/make-image.sh` | Image ext4 untuk partisi `linux` |
 | 5 | `scripts/boot-image.sh` | Image untuk `boot_b` |
 | 6 | `scripts/root-init-boot.sh` | `init_boot` dengan Magisk |
@@ -166,6 +173,8 @@ Butuh Fedora di WSL2. Urutannya:
 Untuk tablet: `backup.sh`, `gpt_split.py`, lalu `partition.sh`. **`partition.sh` menghapus data Android.**
 
 ## Berkas lokal (tidak di GitHub)
+
+> Dua image di bawah dibuat **sebelum** Serpantinum ditambahkan. Untuk memakai Serpantinum, jalankan ulang langkah 3 sampai 5 dari [Membangun ulang dari nol](#membangun-ulang-dari-nol).
 
 | Image siap flash | SHA-256 |
 |---|---|

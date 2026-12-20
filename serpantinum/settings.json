@@ -1,0 +1,17 @@
+{
+  "general": {
+    "language": "id",
+    "autoUpdate": false,
+    "dailyPing": false
+  },
+  "bar": {
+    "height": 48,
+    "time": { "format": "HH:mm" }
+  },
+  "dock": {
+    "elementSize": 56
+  },
+  "idle": {
+    "enabled": false
+  }
+}

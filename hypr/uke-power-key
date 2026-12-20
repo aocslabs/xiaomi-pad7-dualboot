@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Power button: screen off + lock, or screen back on.
+# Power button: screen off, or screen back on. No lock yet: neither lock screen has an
+# on-screen keyboard, so a lock would need a USB keyboard to undo (issue #25).
 if hyprctl monitors -j | jq -e 'any(.[]; .dpmsStatus)' > /dev/null; then
-    loginctl lock-session; sleep 0.3
     exec hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
 fi
 exec hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'

@@ -2,7 +2,7 @@
 
 <p align="center">
   Android dan Linux di satu tablet, dengan menu pilihan mirip rEFInd saat dinyalakan.<br>
-  Fedora ARM64 · Hyprland · Quickshell
+  Fedora ARM64 · Hyprland · Serpantinum
 </p>
 
 <p align="center">
@@ -40,11 +40,12 @@
 | Menu boot dengan volume, power, dan sentuh | Lolos uji mandiri di PC |
 | Pindah slot dari Linux (`uke-slot`) dan dari Android (modul Magisk) | Dibuat, belum dicoba |
 | Hyprland: gestur, rotasi, tombol power dan volume | Konfigurasi valid, belum dicoba di tablet |
-| Quickshell: bar, pengaturan cepat, peluncur, keyboard layar | Tampil benar di PC |
+| Serpantinum: bar, dock, peluncur, notifikasi, pengaturan | Dikompilasi untuk ARM64 di emulator, belum dicoba di tablet |
+| Keyboard layar dan panel cadangan (Quickshell) | Tampil benar di PC |
 | Cadangan dan partisi dengan baca ulang | Dipakai di tablet |
 
 <details>
-<summary><b>Tampilan Quickshell</b> (diambil di PC, bukan di tablet)</summary>
+<summary><b>Tampilan panel cadangan</b> (diambil di PC, bukan di tablet)</summary>
 
 | Pengaturan cepat dan keyboard | Peluncur |
 |---|---|
@@ -89,7 +90,8 @@ Belum ada image siap pakai untuk umum. Untuk membangun sendiri, ikuti [Membangun
 |---|---|
 | `bootmenu/` | Menu Android/Linux (DRM + cairo + evdev) dan `uke-slot` untuk pindah slot |
 | `android-module/` | Modul Magisk yang mengaktifkan lagi slot B setelah Android menyala |
-| `hypr/`, `quickshell/` | Konfigurasi sentuh: bar, pengaturan cepat, peluncur, keyboard layar, rotasi, tombol power |
+| `serpantinum/` | Skrip build dan pengaturan awal Serpantinum untuk tablet |
+| `hypr/`, `quickshell/` | Hyprland, keyboard layar, panel cadangan, rotasi, tombol power |
 | `devlink/` | Jalur USB sementara (serial + SSH) untuk penyiapan. **Wajib dilepas setelah selesai** |
 | `scripts/` | Build, root, cadangan, partisi, pembuatan image |
 | `sources.lock` | Commit persis dari proyek uke-linux yang dipakai |
@@ -109,6 +111,6 @@ Laporan uji hardware paling membantu. Lihat [CONTRIBUTING](CONTRIBUTING.md), pil
 
 ## Kredit dan lisensi
 
-Dibangun di atas [MCC45TR/uke-linux](https://github.com/MCC45TR/uke-linux) (kernel, firmware, paket hardware), COPR `nett00n/hyprland`, dan [Magisk](https://github.com/topjohnwu/Magisk). `uke-slot` menyertakan kode slot dari `uke-linux-hardware-support` (MIT) saat dikompilasi.
+Dibangun di atas [MCC45TR/uke-linux](https://github.com/MCC45TR/uke-linux) (kernel, firmware, paket hardware), COPR `nett00n/hyprland`, [Serpantinum](https://github.com/ilyamiro/serpantinum) (AGPL-3.0), [matugen](https://github.com/InioX/matugen), dan [Magisk](https://github.com/topjohnwu/Magisk). `uke-slot` menyertakan kode slot dari `uke-linux-hardware-support` (MIT) saat dikompilasi.
 
-Kode di repo ini berlisensi [MIT](LICENSE). Komponen lain mengikuti lisensinya masing-masing. Proyek ini tidak berafiliasi dengan Xiaomi.
+Kode di repo ini berlisensi [MIT](LICENSE). Komponen lain mengikuti lisensinya masing-masing. Kode Serpantinum tidak disalin ke repo ini; skrip build mengambilnya dari commit yang dikunci di `sources.lock`. Proyek ini tidak berafiliasi dengan Xiaomi.

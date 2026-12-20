@@ -1,5 +1,6 @@
 -- Hyprland 0.57 for Xiaomi Pad 7 (uke). Touch first, keyboard optional.
--- Bar, quick settings, launcher and on-screen keyboard live in quickshell/.
+-- Desktop shell: Serpantinum (serpantinum/), with quickshell/panel as fallback.
+-- The on-screen keyboard is quickshell/keyboard and runs next to either.
 
 -- Calibration knobs: SCALE for UI size, uke-rotate owns the orientation.
 local PANEL, SCALE = "DSI-1", 2
@@ -10,12 +11,15 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
-local shell = function(call) return hl.dsp.exec_cmd("qs ipc call " .. call) end
+local launcher = hl.dsp.exec_cmd("uke-shell launcher") -- Serpantinum or the fallback panel
+local keyboard = hl.dsp.exec_cmd("qs -c uke-keyboard ipc call keyboard toggle")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
-    hl.exec_cmd("qs")
+    hl.exec_cmd("uke-shell")
+    hl.exec_cmd("qs -c uke-keyboard")
     hl.exec_cmd("uke-rotate")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
@@ -51,8 +55,8 @@ hl.bind("XF86PowerOff", hl.dsp.exec_cmd("uke-power-key"), { locked = true })
 
 local mod = "SUPER"
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd("foot"))
-hl.bind(mod .. " + D", shell("shell launcher"))
-hl.bind(mod .. " + K", shell("shell keyboard"))
+hl.bind(mod .. " + D", launcher)
+hl.bind(mod .. " + K", keyboard)
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())

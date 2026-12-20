@@ -12,6 +12,26 @@ Kernel: `senemos-uke-linux-kernel-mainline-dev` **7.3.9-8** (rilis `7.3.9-8-unst
 | Pemilih root | `senemos.root=linux` di header boot, artinya `PARTLABEL=linux` |
 | Image siap pakai | `/usr/lib/senemos/kernel-updates/<versi>/linux.img` di RPM `core`, tinggal diberi footer AVB |
 
+## Spesifikasi resmi dan status Linux
+
+Spesifikasi dari [halaman resmi Xiaomi](https://www.mi.com/global/product/xiaomi-pad-7/specs/). Status dari tabel uji [uke-linux](https://github.com/MCC45TR/uke-linux#readme), **belum diuji di tablet ini**. Jalankan `sudo -E uke-cek` di tablet untuk memeriksa semuanya sekaligus.
+
+| Bagian | Spesifikasi | Status hulu |
+|---|---|---|
+| CPU | Snapdragon 7+ Gen 3, 8 inti, sampai 2,8 GHz | Jalan. 8 inti, puncak sekitar 1,9 / 2,6 / 2,8 GHz |
+| GPU | Adreno 732 | Jalan. OpenGL ES (Freedreno) dan Vulkan (Turnip) |
+| RAM | 8 GB | Jalan. Terbaca sekitar 7,2 GiB |
+| Penyimpanan | 128 GB UFS | Jalan pada UFS Kioxia. Tablet ini memakai **SK hynix**, lihat catatan UFS |
+| Layar | 11,2" LCD 3200×2136, 144 Hz | Jalan. 30–144 Hz dan VRR |
+| Layar sentuh | NT36532 | Jalan, termasuk multi-jari dan 4 arah rotasi |
+| Kamera belakang | 13 MP | Jalan lewat libcamera, foto 4200×3120, video 1080p30 |
+| Kamera depan | 8 MP | Jalan, foto 3272×2460 |
+| Speaker dan mikrofon | 4 speaker | Jalan. Volume maksimum dibatasi |
+| Wi-Fi dan Bluetooth | Wi-Fi 6E, Bluetooth | Jalan. 6 GHz belum dicoba |
+| Baterai | 8850 mAh, 45 W | Status baterai jalan. Pengisian 45 W penuh belum terbukti |
+| Sensor | Akselerometer, cahaya, jarak | Jalan |
+| Tidur | – | Sebagian, lebih boros daripada Android |
+
 ## Driver per bagian
 
 Kolom "Pad 7" berasal dari laporan proyek hulu. **Belum ada yang diuji di tablet ini.**

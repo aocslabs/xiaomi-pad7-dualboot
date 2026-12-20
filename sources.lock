@@ -6,3 +6,8 @@ uke-fedora-builder cdf0b63dd254753bc540eae9a8113b283c4945f8
 uke-linux-hardware-support 0e2c36f59e71dc4acf38a5dab54ad5b2b52f0b2e
 uke-linux-images fc74561fd58d84b7c9ffcfabc89bf5acf243c389
 uke-project-aloha 8c549e312052693c6c85a6a9b405377d5e9eef02
+serpantinum https://github.com/ilyamiro/serpantinum 1ef8f80b86c7c11413aaea291e3cceaefe6d51bf
+serpantinum-core https://github.com/ilyamiro/serpantinum-core c1806f65485db010c4b6675ce0bb99297216afec
+serpantinum-gamma https://github.com/ilyamiro/serpantinum-gamma 4acde27479f85bb92a60439ac74241450f886139
+serpantinum-audio https://github.com/ilyamiro/serpantinum-audio 7b348744f0ff5e3a065e1c43e7b262c22c84d82a
+matugen https://github.com/InioX/matugen bb27a35d7f9e0f57cf638703f3d8e3182aed0304
