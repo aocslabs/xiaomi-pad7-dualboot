@@ -77,6 +77,12 @@ install -Dm644 "$kit/branding/fastfetch.jsonc" "$root/etc/xdg/fastfetch/config.j
 install -Dm644 "$kit/branding/logo.svg" "$root/usr/share/icons/hicolor/scalable/apps/aocsyslabs.svg"
 install -m644 "$kit"/branding/splash/*.png "$root/usr/share/plymouth/themes/senemos-uke/"
 
+# KDE theme and memory settings; each user applies the look once with uke-kde-rice, which the first KDE login runs.
+in_root dnf -y install papirus-icon-theme papirus-icon-theme-dark python3
+mkdir "$root/tmp/kt"; cp -r "$kit/kde" "$kit/branding" "$root/tmp/kt/"
+in_root python3 /tmp/kt/kde/buat-tema.py /tmp/kt/tema; in_root bash /tmp/kt/kde/pasang-tema.sh /tmp/kt/tema; rm -rf "$root/tmp/kt"
+install -Dm644 "$kit/kde/uke-kde-rice.desktop" "$root/etc/skel/.config/autostart/uke-kde-rice.desktop"
+
 # Xiaomi's firmware may not be redistributed: take it out, Linux copies it from the tablet on first start.
 install -m644 "$kit/firmware/firmware.tsv" "$share/firmware.tsv"
 install -Dm755 "$kit/firmware/uke-firmware-import" "$root/usr/local/sbin/uke-firmware-import"

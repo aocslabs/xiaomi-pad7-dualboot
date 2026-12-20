@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Project Aocsyslabs look for KDE Plasma: dark violet, top bar, centred dock, our logo on the menu.
+# Run inside a Plasma session. The previous settings are kept in ~/.config/aocsyslabs-kde-lama.tgz.
+# usage: uke-kde-rice            apply
+#        uke-kde-rice kembali    restore the previous settings (log out and in afterwards)
+set -eu
+share=/usr/share/aocsyslabs cfg=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
+files=(kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc konsolerc kscreenlockerrc ksplashrc kded6rc)
+backup=$cfg/aocsyslabs-kde-lama.tgz
+if [[ ${1-} == kembali ]]; then tar xzf "$backup" -C "$cfg"; rm -f "$cfg"/autostart/{blueman,org.kde.discover.notifier,org.kde.kdeconnect.daemon}.desktop; echo "Dipulihkan. Keluar lalu masuk lagi."; exit; fi
+if [[ ! -e $backup ]]; then have=(); for f in "${files[@]}"; do if [[ -e $cfg/$f ]]; then have+=("$f"); fi; done; tar czf "$backup" -C "$cfg" "${have[@]}"; fi
+
+mkdir -p "$data/konsole"
+plasma-apply-colorscheme BreezeDark > /dev/null; plasma-apply-colorscheme Aocsyslabs
+plasma-apply-desktoptheme aocsyslabs > /dev/null
+kwriteconfig6 --file kdeglobals --group General --key AccentColor 174,61,251
+kwriteconfig6 --file kdeglobals --group Icons --key Theme Aocsyslabs
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
+kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.aocsyslabs.desktop
+kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
+for k in font:11 menuFont:11 toolBarFont:10 smallestReadableFont:9; do kwriteconfig6 --file kdeglobals --group General --key "${k%:*}" "Nunito,${k#*:},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; done
+kwriteconfig6 --file kdeglobals --group WM --key activeFont "Nunito,11,-1,5,700,0,0,0,0,0,0,0,0,0,0,1"
+
+# Konsole
+cat > "$data/konsole/Aocsyslabs.colorscheme" <<'C'
+[General]
+Description=Aocsyslabs
+Opacity=1
+[Background]
+Color=24,18,30
+[BackgroundIntense]
+Color=46,22,78
+[Foreground]
+Color=236,228,245
+[ForegroundIntense]
+Color=255,255,255
+C
+i=0; for c in 46,22,78 255,107,139 98,230,168 255,203,107 150,110,255 194,100,244 120,210,255 236,228,245; do printf '[Color%d]\nColor=%s\n[Color%dIntense]\nColor=%s\n' $i $c $i $c; i=$((i + 1)); done >> "$data/konsole/Aocsyslabs.colorscheme"
+printf '[General]\nName=Aocsyslabs\nParent=FALLBACK/\nCommand=/bin/bash -c "fastfetch; exec bash"\nTerminalColumns=104\nTerminalRows=28\n[Appearance]\nColorScheme=Aocsyslabs\nFont=JetBrains Mono,11,-1,5,400,0,0,0,0,0\n[Interaction Options]\nUnderlineLinksEnabled=true\n' > "$data/konsole/Aocsyslabs.profile"
+kwriteconfig6 --file konsolerc --group KonsoleWindow --key RememberWindowSize false      # otherwise the profile size is ignored
+kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Aocsyslabs.profile
+
+# Wallpaper, also on the lock screen
+plasma-apply-wallpaperimage "$share/wallpaper/aocsyslabs.png"
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$share/wallpaper/aocsyslabs.png"
+
+# Top bar, centred dock, and widgets on the two shapes of the wallpaper (1600 x 1068)
+script() { qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
+script 'panels().forEach(function (p) { p.remove(); }); desktops().forEach(function (d) { d.widgets().forEach(function (w) { w.remove(); }); });'
+sleep 1
+script '
+var top = new Panel; top.location = "top"; top.height = 46; top.floating = true;
+var menu = top.addWidget("org.kde.plasma.kickoff"); menu.currentConfigGroup = ["General"]; menu.writeConfig("icon", "aocsyslabs-menu");
+top.addWidget("org.kde.plasma.panelspacer");
+var clock = top.addWidget("org.kde.plasma.digitalclock"); clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("dateDisplayFormat", 1); clock.writeConfig("dateFormat", "custom"); clock.writeConfig("customDateFormat", "dddd, d MMMM  ");
+clock.writeConfig("autoFontAndSize", false); clock.writeConfig("fontSize", 12); clock.writeConfig("fontFamily", "Nunito"); clock.writeConfig("boldText", true); clock.writeConfig("fontWeight", 700); clock.writeConfig("fontStyleName", "Bold");
+top.addWidget("org.kde.plasma.panelspacer"); top.addWidget("org.kde.plasma.systemtray");
+var dock = new Panel; dock.location = "bottom"; dock.height = 84; dock.lengthMode = "fit"; dock.alignment = "center"; dock.floating = true; dock.hiding = "dodgewindows";
+var tasks = dock.addWidget("org.kde.plasma.icontasks"); tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:org.mozilla.firefox.desktop", "applications:org.kde.konsole.desktop", "applications:org.kde.discover.desktop", "applications:systemsettings.desktop"]);
+tasks.writeConfig("iconSpacing", 1);
+desktops().forEach(function (d) {
+    var c = d.addWidget("org.kde.plasma.digitalclock", 10, 850, 270, 190); c.currentConfigGroup = ["Appearance"];
+    c.writeConfig("autoFontAndSize", false); c.writeConfig("fontSize", 38); c.writeConfig("fontFamily", "Nunito"); c.writeConfig("boldText", true); c.writeConfig("fontWeight", 800); c.writeConfig("fontStyleName", "ExtraBold"); c.writeConfig("dateFormat", "custom"); c.writeConfig("customDateFormat", "dddd, d MMM");
+    var all = ["cpu/all/usage", "memory/physical/usedPercent", "disk/all/usedPercent"], names = ["CPU", "RAM", "Disk"], tints = ["194,100,244", "174,61,251", "224,176,255"];
+    var w = d.addWidget("org.kde.plasma.systemmonitor", 1310, 0, 270, 190);
+    w.currentConfigGroup = []; w.writeConfig("UserBackgroundHints", "ShadowBackground");
+    w.currentConfigGroup = ["Appearance"]; w.writeConfig("chartFace", "org.kde.ksysguard.horizontalbars"); w.writeConfig("title", "Sistem"); w.writeConfig("showTitle", false); w.writeConfig("updateRateLimit", 3000);
+    w.currentConfigGroup = ["Sensors"]; w.writeConfig("highPrioritySensorIds", JSON.stringify(all));
+    all.forEach(function (id, i) { w.currentConfigGroup = ["SensorColors"]; w.writeConfig(id, tints[i]); w.currentConfigGroup = ["SensorLabels"]; w.writeConfig(id, names[i]); });
+});'
+sleep 1; systemctl --user restart plasma-plasmashell
+# Memory: KDE has its own Bluetooth tray (bluedevil), and the update notifier keeps PackageKit (~170 MB) alive.
+# Blueman still starts in Hyprland; updates are still available from Discover.
+mkdir -p ~/.config/autostart
+sed '/^NotShowIn=/d; /^Type=/a NotShowIn=KDE;' /etc/xdg/autostart/blueman.desktop > ~/.config/autostart/blueman.desktop
+sed '/^Hidden=/d; /^Type=/a Hidden=true' /etc/xdg/autostart/org.kde.discover.notifier.desktop > ~/.config/autostart/org.kde.discover.notifier.desktop
+# KDE Connect starts on demand from its own app; keep it resident only where a phone is already paired
+if ! grep -qs '^\[' "$cfg/kdeconnect/trusted_devices"; then sed '/^Hidden=/d; /^Type=/a Hidden=true' /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop > ~/.config/autostart/org.kde.kdeconnect.daemon.desktop; fi
+for m in donationmessage kded_plasma_welcome smbwatcher kded_accounts lookandfeelautoswitcher baloosearchmodule; do kwriteconfig6 --file kded6rc --group "Module-$m" --key autoload false; done
+kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled false
+
+kwriteconfig6 --file kwinrc --group Windows --key BorderlessMaximizedWindows true
+kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false        # panels are 94% opaque: blur costs GPU memory and is barely visible
+kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled false
+qdbus-qt6 org.kde.KWin /KWin org.kde.KWin.reconfigure
+echo "Selesai. Untuk kembali ke tampilan lama: uke-kde-rice kembali"

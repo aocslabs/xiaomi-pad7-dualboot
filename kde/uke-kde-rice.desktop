@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Tema Aocsyslabs
+Exec=bash -c "sleep 5; uke-kde-rice && rm -f ~/.config/autostart/uke-kde-rice.desktop"
+OnlyShowIn=KDE;
+NoDisplay=true

@@ -8,7 +8,7 @@
     { "type": "host", "key": "Host" },
     { "type": "kernel", "key": "Kernel" },
     { "type": "wm", "key": "WM" },
-    { "type": "command", "key": "Shell", "text": "pgrep -x serpantinumd >/dev/null && echo Serpantinum $(cat /usr/share/serpantinum/version.txt) || basename $SHELL" },
+    { "type": "command", "key": "Shell", "text": "pgrep -f [s]erpantinumd >/dev/null && echo Serpantinum $(cat /usr/share/serpantinum/version.txt) || basename $SHELL" },
     { "type": "display", "key": "Display" },
     { "type": "cpu", "key": "CPU", "format": "Snapdragon 7+ Gen 3 ({cores-logical}) @ {freq-max}" },
     { "type": "gpu", "key": "GPU", "format": "Adreno 732" },
