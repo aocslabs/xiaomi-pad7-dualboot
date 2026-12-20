@@ -78,7 +78,12 @@ install -Dm644 "$kit/branding/logo.svg" "$root/usr/share/icons/hicolor/scalable/
 install -m644 "$kit"/branding/splash/*.png "$root/usr/share/plymouth/themes/senemos-uke/"
 
 # KDE theme and memory settings; each user applies the look once with uke-kde-rice, which the first KDE login runs.
-in_root dnf -y install papirus-icon-theme papirus-icon-theme-dark python3
+in_root dnf -y install papirus-icon-theme papirus-icon-theme-dark python3 cosmic-store cosmic-monitor alacritty clamav clamav-freshclam strace bubblewrap
+# The Rust store replaces Discover. Plain `dnf remove` would take Dolphin, Bluetooth and KDE Connect along.
+in_root bash -c 'd=$(rpm -qa "plasma-discover*"); [[ -z $d ]] || rpm -e --nodeps $d; sed -i "/^excludepkgs=/{/plasma-discover/!s/$/,plasma-discover*/}" /etc/dnf/dnf.conf'
+install -Dm755 "$kit/keamanan/uke-pindai" "$root/usr/local/bin/uke-pindai"
+install -Dm644 "$kit/keamanan/io.github.rustyardorg.rustyard.desktop" "$root/usr/local/share/applications/io.github.rustyardorg.rustyard.desktop"
+install -Dm644 "$kit/terminal/alacritty.toml" "$root/etc/alacritty/alacritty.toml"
 mkdir "$root/tmp/kt"; cp -r "$kit/kde" "$kit/branding" "$root/tmp/kt/"
 in_root python3 /tmp/kt/kde/buat-tema.py /tmp/kt/tema; in_root bash /tmp/kt/kde/pasang-tema.sh /tmp/kt/tema; rm -rf "$root/tmp/kt"
 install -Dm644 "$kit/kde/uke-kde-rice.desktop" "$root/etc/skel/.config/autostart/uke-kde-rice.desktop"
@@ -90,11 +95,15 @@ in_root env CARGO_HOME=/tmp/cargo cargo build --release --locked --manifest-path
 install -Dm755 "$root/tmp/ringan/target/release/uke-ringan" "$root/usr/local/bin/uke-ringan"
 rm -rf "$root/tmp/ringan" "$root/tmp/cargo"; in_root dnf -y remove cargo rust
 install -Dm755 "$kit/ringan/uke-hemat" "$root/usr/local/sbin/uke-hemat"
+install -Dm755 "$kit/ringan/uke-dorong" "$root/usr/local/sbin/uke-dorong"
 install -Dm644 "$kit/ringan/uke-hemat.service" "$root/etc/systemd/system/uke-hemat.service"
 install -Dm644 "$kit/ringan/user-hemat.conf" "$root/etc/systemd/system/user@.service.d/60-uke-hemat.conf"
 install -Dm755 "$kit/terminal/uke-benahi" "$root/usr/local/bin/uke-benahi"
 install -Dm644 "$kit/terminal/aocsyslabs.fish" "$root/etc/fish/conf.d/aocsyslabs.fish"
 install -Dm644 "$kit/terminal/foot.ini" "$root/etc/xdg/foot/foot.ini"
+
+# mako belongs to the light shell, which starts it itself; over D-Bus it would take the notifications away from KDE
+ln -sfn /dev/null "$root/etc/systemd/user/mako.service"
 
 # Xiaomi's firmware may not be redistributed: take it out, Linux copies it from the tablet on first start.
 install -m644 "$kit/firmware/firmware.tsv" "$share/firmware.tsv"

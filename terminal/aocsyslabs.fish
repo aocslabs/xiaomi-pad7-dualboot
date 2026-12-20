@@ -109,3 +109,11 @@ abbr -a .. 'cd ..'
 abbr -a ... 'cd ../..'
 abbr -a gs 'git status'
 abbr -a pasang 'sudo dnf install'
+
+# `rustyard install` goes through the scanner; everything else is passed on
+if type -q rustyard; and type -q uke-pindai
+    function rustyard --wraps rustyard
+        if contains -- "$argv[1]" install replace; uke-pindai pasang $argv[2..]
+        else; command rustyard $argv; end
+    end
+end

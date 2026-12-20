@@ -1,0 +1,43 @@
+# Project Aocsyslabs. Installed as /etc/alacritty/alacritty.toml; ~/.config/alacritty/alacritty.toml replaces it.
+[terminal]
+shell = "/usr/bin/fish"
+
+[window]
+padding = { x = 16, y = 12 }
+dimensions = { columns = 104, lines = 30 }
+dynamic_padding = true
+
+[font]
+size = 12
+normal = { family = "JetBrains Mono" }
+
+[cursor]
+style = { shape = "Beam", blinking = "On" }
+
+[colors.primary]
+background = "#18121e"
+foreground = "#ece4f5"
+[colors.cursor]
+text = "#18121e"
+cursor = "#c264f4"
+[colors.selection]
+text = "#ffffff"
+background = "#4b1e86"
+[colors.normal]
+black = "#2e164e"
+red = "#ff6b8b"
+green = "#62e6a8"
+yellow = "#ffcb6b"
+blue = "#966eff"
+magenta = "#c264f4"
+cyan = "#78d2ff"
+white = "#ece4f5"
+[colors.bright]
+black = "#5a4278"
+red = "#ff8fa6"
+green = "#8af0c0"
+yellow = "#ffdc9a"
+blue = "#b596ff"
+magenta = "#d98cff"
+cyan = "#a3e1ff"
+white = "#ffffff"

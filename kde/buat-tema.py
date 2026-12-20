@@ -27,7 +27,24 @@ def frame(r, opacity, margin, edge=2):
     hints = ''.join(f'<rect id="hint-{n}-margin" x="{w+10*k}" y="0" width="{margin}" height="{margin}" fill="none"/>' for k, n in enumerate(('left', 'right', 'top', 'bottom')))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w+90}" height="{2*w+20}">{grad}<rect id="hint-stretch-borders" x="{w+60}" y="0" width="5" height="5" fill="none"/>{hints}'
             + ''.join(parts) + f'<g transform="translate(0 {w+10})">' + ''.join(mask) + '</g></svg>')
+# Dock and task items: a soft rounded tile with a short bar underneath, instead of the square block of the default theme
+def tasks():
+    m, s, w, x, out = 14, 20, 48, 0, []
+    for state, fill, bar in (('normal', 0, .45), ('minimized', 0, 0), ('hover', .22, .7), ('focus', .34, 1), ('attention', .5, 1), ('progress', .3, 0)):
+        for side in ('', 'north-', 'south-', 'east-', 'west-'):
+            p, R = side + state + '-', x + m + s
+            a = f'fill="#C264F4" fill-opacity="{fill}"'
+            box = lambda i, bx, by, bw, bh: f'<rect id="{p}{i}" x="{bx}" y="{by}" width="{bw}" height="{bh}" {a}/>'
+            corner = lambda i, bx, by, d: f'<g id="{p}{i}"><rect x="{bx}" y="{by}" width="{m}" height="{m}" fill="none"/><path d="{d}" {a}/></g>'
+            out += [corner('topleft', x, 0, f'M{x} {m}A{m} {m} 0 0 1 {x+m} 0V{m}Z'), corner('topright', R, 0, f'M{R} 0A{m} {m} 0 0 1 {x+w} {m}H{R}Z'),
+                    corner('bottomleft', x, m + s, f'M{x} {m+s}A{m} {m} 0 0 0 {x+m} {w}V{m+s}Z'), corner('bottomright', R, m + s, f'M{R} {w}A{m} {m} 0 0 0 {x+w} {m+s}H{R}Z'),
+                    box('top', x + m, 0, s, m), box('left', x, m, m, s), box('right', R, m, m, s), box('center', x + m, m, s, s),
+                    f'<g id="{p}bottom"><rect x="{x+m}" y="{m+s}" width="{s}" height="{m}" {a}/><rect x="{x+m+2}" y="{w-4}" width="{s-4}" height="3" rx="1.5" fill="#E0B0FF" fill-opacity="{bar}"/></g>']
+            out += [f'<rect id="{p}hint-{n}-margin" x="{x+10*k}" y="60" width="4" height="4" fill="none"/>' for k, n in enumerate(('left', 'right', 'top', 'bottom'))]
+            x += w + 10
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{x}" height="70">{"".join(out)}</svg>'
 T = 'plasma/desktoptheme/aocsyslabs/'
+put(T + 'widgets/tasks.svg', tasks())
 put(T + 'metadata.json', json.dumps({'KPlugin': {'Id': 'aocsyslabs', 'Name': 'Aocsyslabs', 'Description': 'Dark violet theme of Project Aocsyslabs', 'License': 'MIT', 'Version': '1.0', 'Website': 'https://github.com/aocslabs'}, 'X-Plasma-API': '5.0'}, indent=2))
 put(T + 'plasmarc', '[AdaptiveTransparency]\nenabled=false\n[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=false\n')
 for d in ('', 'translucent/', 'solid/', 'opaque/'):
@@ -60,10 +77,10 @@ glyph = {
     'doc': f'<path {S} d="M20 14h16l9 9v25a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2ZM25 31h14M25 39h14"/>',
 }
 names = {
-    'files': 'system-file-manager org.kde.dolphin dolphin', 'terminal': 'utilities-terminal org.kde.konsole konsole kitty foot', 'store': 'plasmadiscover org.kde.discover system-software-install',
+    'files': 'system-file-manager org.kde.dolphin dolphin', 'terminal': 'utilities-terminal org.kde.konsole konsole kitty foot Alacritty', 'store': 'plasmadiscover org.kde.discover system-software-install com.system76.CosmicStore io.github.rustyardorg.rustyard',
     'settings': 'preferences-system systemsettings org.kde.systemsettings', 'globe': 'internet-web-browser web-browser firefox org.mozilla.firefox', 'camera': 'camera-photo org.kde.plasma.camera camera accessories-camera',
     'image': 'gwenview org.kde.gwenview multimedia-photo-viewer image-viewer', 'music': 'elisa org.kde.elisa multimedia-audio-player', 'video': 'multimedia-video-player org.kde.haruna dragonplayer mpv',
-    'edit': 'accessories-text-editor kate kwrite org.kde.kate org.kde.kwrite', 'calc': 'accessories-calculator org.kde.kcalc kcalc org.kde.kalk', 'monitor': 'utilities-system-monitor org.kde.plasma-systemmonitor',
+    'edit': 'accessories-text-editor kate kwrite org.kde.kate org.kde.kwrite', 'calc': 'accessories-calculator org.kde.kcalc kcalc org.kde.kalk', 'monitor': 'utilities-system-monitor org.kde.plasma-systemmonitor com.system76.CosmicMonitor',
     'phone': 'kdeconnect org.kde.kdeconnect.app', 'archive': 'ark org.kde.ark utilities-file-archiver', 'bluetooth': 'bluetooth blueman', 'battery': 'battery-app',
     'screenshot': 'spectacle org.kde.spectacle applets-screenshooter', 'help': 'help-browser khelpcenter org.kde.khelpcenter', 'doc': 'okular org.kde.okular',
 }

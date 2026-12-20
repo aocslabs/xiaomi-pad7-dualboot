@@ -5,7 +5,7 @@
 #        uke-kde-rice kembali    restore the previous settings (log out and in afterwards)
 set -eu
 share=/usr/share/aocsyslabs cfg=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
-files=(kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc konsolerc kscreenlockerrc ksplashrc kded6rc breezerc)
+files=(kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc konsolerc kscreenlockerrc ksplashrc kded6rc breezerc klaunchrc)
 backup=$cfg/aocsyslabs-kde-lama.tgz
 if [[ ${1-} == kembali ]]; then tar xzf "$backup" -C "$cfg"; rm -f "$cfg"/autostart/{blueman,org.kde.discover.notifier,org.kde.kdeconnect.daemon}.desktop; echo "Dipulihkan. Keluar lalu masuk lagi."; exit; fi
 if [[ ! -e $backup ]]; then have=(); for f in "${files[@]}"; do if [[ -e $cfg/$f ]]; then have+=("$f"); fi; done; tar czf "$backup" -C "$cfg" "${have[@]}"; fi
@@ -17,6 +17,9 @@ kwriteconfig6 --file kdeglobals --group General --key AccentColor 174,61,251
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Aocsyslabs
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
 kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.aocsyslabs.desktop
+kwriteconfig6 --file kdeglobals --group General --key TerminalApplication alacritty
+kwriteconfig6 --file kdeglobals --group General --key TerminalService Alacritty.desktop
+if [[ -d $share/cosmic ]]; then mkdir -p "$cfg/cosmic"; cp -r "$share"/cosmic/. "$cfg/cosmic/"; fi      # same colours for the Rust apps
 kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
 for k in font:11 menuFont:11 toolBarFont:10 smallestReadableFont:9; do kwriteconfig6 --file kdeglobals --group General --key "${k%:*}" "Nunito,${k#*:},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; done
 kwriteconfig6 --file kdeglobals --group WM --key activeFont "Nunito,11,-1,5,700,0,0,0,0,0,0,0,0,0,0,1"
@@ -42,7 +45,7 @@ kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Aocs
 
 # Wallpaper, also on the lock screen
 plasma-apply-wallpaperimage "$share/wallpaper/aocsyslabs.png"
-kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$share/wallpaper/aocsyslabs.png"
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$share/wallpaper/masuk.png"
 
 # Top bar, centred dock, and widgets on the two shapes of the wallpaper (1600 x 1068)
 script() { qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
@@ -58,7 +61,7 @@ clock.writeConfig("autoFontAndSize", false); clock.writeConfig("fontSize", 12); 
 top.addWidget("org.kde.plasma.panelspacer"); top.addWidget("org.kde.plasma.systemtray");
 var dock = new Panel; dock.location = "bottom"; dock.height = 84; dock.lengthMode = "fit"; dock.alignment = "center"; dock.floating = true; dock.hiding = "dodgewindows";
 var tasks = dock.addWidget("org.kde.plasma.icontasks"); tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:org.mozilla.firefox.desktop", "applications:org.kde.konsole.desktop", "applications:org.kde.discover.desktop", "applications:systemsettings.desktop"]);
+tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:org.mozilla.firefox.desktop", "applications:Alacritty.desktop", "applications:com.system76.CosmicStore.desktop", "applications:systemsettings.desktop"]);
 tasks.writeConfig("iconSpacing", 1);
 desktops().forEach(function (d) {
     var c = d.addWidget("org.kde.plasma.digitalclock", 10, 850, 270, 190); c.currentConfigGroup = ["Appearance"];
@@ -85,7 +88,12 @@ kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled
 kwriteconfig6 --file kwinrc --group Windows --key BorderlessMaximizedWindows false
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
 kwriteconfig6 --file breezerc --group Windeco --key ButtonSize ButtonVeryLarge
-kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
+kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled false      # stretches the window texture; visibly uneven on this GPU
+# No bouncing icon under the finger while a program starts
+kwriteconfig6 --file klaunchrc --group BusyCursorSettings --key Bouncing false
+kwriteconfig6 --file klaunchrc --group FeedbackStyle --key BusyCursor false
+kwriteconfig6 --file klaunchrc --group FeedbackStyle --key TaskbarButton false
+kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0.7
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false        # panels are 94% opaque: blur costs GPU memory and is barely visible
 kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled false
 qdbus-qt6 org.kde.KWin /KWin org.kde.KWin.reconfigure

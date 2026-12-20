@@ -10,5 +10,11 @@ for s in accounts-daemon udisks2 upower; do
     [[ $s == upower ]] && pgrep -x plasmashell > /dev/null && continue
     systemctl stop "$s"
 done
+# KDE helpers that sit idle in the background; the desktop, the window manager and the keyboard are not touched.
+for d in /sys/fs/cgroup/user.slice/user-1*.slice/user@*.service; do
+    for c in "$d"/background.slice "$d"/session.slice/plasma-{kded6,kaccess,polkit-agent,xdg-desktop-portal-kde,kactivitymanagerd,ksecretd,gmenudbusmenuproxy,xembedsniproxy}.service "$d"/session.slice/xdg-*.service "$d"/app.slice/{app-org.kde.kdeconnect.daemon@autostart,app-geoclue*,xdg-*}.service; do
+        if [[ -e $c/memory.reclaim ]]; then echo '60M swappiness=max' > "$c/memory.reclaim" 2> /dev/null || true; fi
+    done
+done
 # Move what system services have not touched to swap. The user's session is left alone, so nothing on screen slows down.
 echo '150M swappiness=max' > /sys/fs/cgroup/system.slice/memory.reclaim 2> /dev/null || true

@@ -5,6 +5,7 @@ from=$(realpath -e "$1") kit=$(cd "$(dirname "$0")/.." && pwd) share=/usr/share/
 cp -r --no-preserve=ownership "$from"/* /usr/share/
 install -Dm644 "$kit/branding/wallpaper/aocsyslabs.png" "$share/wallpaper/aocsyslabs.png"
 install -Dm644 "$kit/branding/logo-terang.svg" /usr/share/icons/hicolor/scalable/apps/aocsyslabs-terang.svg
+mkdir -p "$share/cosmic"; cp -r --no-preserve=ownership "$kit"/kde/cosmic/. "$share/cosmic/"
 install -Dm755 "$kit/kde/uke-kde-rice" /usr/local/bin/uke-kde-rice
 # Violet folders from Papirus under their plain names
 dir=/usr/share/icons/Aocsyslabs/places/folder; mkdir -p "$dir"
@@ -28,8 +29,14 @@ colours() { awk -F= -v OFS== '
     /^Name(\[.*\])?=/ || /^ColorScheme=/ { $2 = "Aocsyslabs" }
     { print }' /usr/share/color-schemes/BreezeDark.colors; }
 colours > /usr/share/color-schemes/Aocsyslabs.colors; cp /usr/share/color-schemes/Aocsyslabs.colors /usr/share/plasma/desktoptheme/aocsyslabs/colors
-# Login screen
-printf '[Greeter][Wallpaper][org.kde.image][General]\nImage=file://%s/wallpaper/aocsyslabs.png\n' "$share" > /etc/plasmalogin.conf.d/10-aocsyslabs.conf
+# Login screen, and the mark as picture of accounts that have none
+install -Dm644 "$kit/branding/wallpaper/masuk.png" "$share/wallpaper/masuk.png"; install -Dm644 "$kit/branding/akun.png" "$share/akun.png"
+for h in /home/*; do
+    u=${h##*/}; a=/var/lib/AccountsService; if [[ ! -d $a/icons || -e $a/icons/$u ]]; then continue; fi
+    cp "$share/akun.png" "$a/icons/$u"; mkdir -p "$a/users"
+    if grep -qs "^Icon=" "$a/users/$u"; then sed -i "s#^Icon=.*#Icon=$a/icons/$u#" "$a/users/$u"; elif grep -qs "^\[User\]" "$a/users/$u"; then sed -i "/^\[User\]/a Icon=$a/icons/$u" "$a/users/$u"; else printf "[User]\nIcon=%s\n" "$a/icons/$u" >> "$a/users/$u"; fi
+done
+printf '[Greeter][Wallpaper][org.kde.image][General]\nImage=file://%s/wallpaper/masuk.png\n' "$share" > /etc/plasmalogin.conf.d/10-aocsyslabs.conf
 # Huge pages only for programs that ask: "always" inflates every heap to 2 MB blocks, which hurts on 8 GB
 printf 'w /sys/kernel/mm/transparent_hugepage/enabled - - - - madvise\n' > /etc/tmpfiles.d/aocsyslabs-memori.conf
 # PackageKit (~160 MB) quits soon after Discover is closed, instead of after several minutes

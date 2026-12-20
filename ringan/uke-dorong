@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Programs of the logged-in user start at half speed or more instead of climbing from 440 MHz: windows open sooner.
+# Idle programs use no CPU, so it costs nothing at rest. usage: uke-dorong UID [PERCENT]
+set -u
+for d in user.slice "user.slice/user-$1.slice" "user.slice/user-$1.slice/user@$1.service"; do
+    echo "${2:-60}" > "/sys/fs/cgroup/$d/cpu.uclamp.min" 2> /dev/null || true
+done

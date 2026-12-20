@@ -14,14 +14,28 @@ uke-kde-rice kembali    # tampilan sebelumnya
 
 ## RAM saat idle
 
-Diukur 21 Desember 2026 tanpa aplikasi terbuka. Angka sebelum diambil dari sesi yang sudah berjalan beberapa menit, angka sesudah dari sesi baru, sekitar satu setengah menit setelah KDE dijalankan.
+Diukur 21 Desember 2026 setelah login biasa lewat layar login, tanpa aplikasi terbuka.
 
 | | RAM terpakai |
 |---|---|
-| Sebelum | 2.609 MB |
-| Sesudah | 1.821 MB |
+| Login asli, sebelum pangkasan terakhir | 2.049-2.109 MB |
+| Sesudah | 1.649 MB |
 
-Sesi diuji dari PC, jadi layar login ikut hidup di belakang. Memorinya (sekitar 1,3 GB menurut cgroup) sudah dikurangkan dari kedua angka. Angka setelah login biasa belum diukur.
+Sekitar 200 MB memori program latar yang tidak dipakai dipindah ke swap. Panel Plasma dinyalakan ulang di antara kedua pengukuran, jadi sebagian selisihnya berasal dari sana.
+
+## Aplikasi yang diganti
+
+Waktu buka dan RAM diukur dua kali per aplikasi, yang dicatat kali kedua.
+
+| | KDE | Rust | Dipakai |
+|---|---|---|---|
+| Toko | 1,36 dtk, 197 MB | 0,30 dtk, 97 MB | COSMIC Store |
+| Pemantau sistem | 1,04 dtk, 142 MB | 0,31 dtk, 76 MB | COSMIC Monitor |
+| Terminal | 0,28 dtk, 78 MB | 0,12 dtk, 49 MB | Alacritty |
+| File | 0,44 dtk, 85 MB | 0,33 dtk, 77 MB | Dolphin, fiturnya lebih banyak |
+| Editor | 0,25 dtk, 63 MB | 0,30 dtk, 74 MB | KWrite |
+| Gambar | 0,34 dtk, 126 MB | 0,81 dtk, 125 MB | Gwenview |
+| PDF | 0,35 dtk, 124 MB | 0,77 dtk, 385 MB | Okular |
 
 Yang diubah:
 

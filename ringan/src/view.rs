@@ -9,7 +9,7 @@ pub struct State {
     pub apps: Vec<App>, pub page: usize, pub volume: f32, pub bright: f32, pub bluetooth: bool, pub armed: Option<Act>,
     pub shift: bool, pub ctrl: bool, pub symbols: bool, pub pressed: Option<Act>,
 }
-pub const DOCK: [(&str, &str); 6] = [("system-file-manager", "dolphin"), ("internet-web-browser", "firefox"), ("utilities-terminal", "foot"), ("plasmadiscover", "plasma-discover"), ("preferences-system", "systemsettings"), ("", "")];
+pub const DOCK: [(&str, &str); 6] = [("system-file-manager", "dolphin"), ("internet-web-browser", "firefox"), ("utilities-terminal", "foot"), ("com.system76.CosmicStore", "cosmic-store"), ("preferences-system", "systemsettings"), ("", "")];
 
 const FG: &str = "#ECE4F5";
 const ACC: &str = "#AE3DFB";
