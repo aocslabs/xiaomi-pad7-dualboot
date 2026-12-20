@@ -185,7 +185,7 @@ def window():
     shutil.rmtree(home / '.local', ignore_errors=True)
     if not wanted: return 0
     print(f'Dipilih di Rustyard: {", ".join(wanted)}\n')
-    return max(install(a, False) for a in wanted)
+    return subprocess.run([sys.argv[0], 'pasang', *wanted]).returncode
 
 def test():
     now = datetime.datetime(2026, 12, 21, tzinfo=datetime.timezone.utc)
@@ -221,4 +221,10 @@ def main():
     if what in ('pasang', 'periksa') and apps and all(re.fullmatch(r'[a-z0-9][a-z0-9._-]*', a) for a in apps): return max(install(a, '--yakin' in rest, what == 'periksa') for a in apps)
     print(__doc__); return 64
 
-if __name__ == '__main__': sys.exit(main())
+def polite():
+    """ClamAV needs about 1.2 GB and a full core for some seconds: let it use two cores at most and give way to everything else."""
+    if os.environ.get('UKE_PINDAI_TERBATAS') or sys.argv[1:2] in ([], ['buka']) or not shutil.which('systemd-run'): return
+    limited = ['systemd-run', '--user', '--scope', '--quiet', '--collect', '-p', 'CPUQuota=200%', '-p', 'CPUWeight=1', '--setenv=UKE_PINDAI_TERBATAS=1', 'choom', '-n', '900', '--', 'nice', '-n', '19', sys.executable, *sys.argv]
+    if run(['systemctl', '--user', 'is-system-running']).stdout.strip() in ('running', 'degraded'): os.execvp(limited[0], limited)
+
+if __name__ == '__main__': polite(); sys.exit(main())

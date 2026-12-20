@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pengaturan
+Comment=Wi-Fi, Bluetooth, suara, layar, baterai, dan semua pengaturan lain
+Exec=uke-pengaturan
+Icon=preferences-system
+Categories=Settings;
+StartupWMClass=uke-pengaturan

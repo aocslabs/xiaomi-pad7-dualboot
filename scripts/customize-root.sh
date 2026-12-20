@@ -90,10 +90,15 @@ install -Dm644 "$kit/kde/uke-kde-rice.desktop" "$root/etc/skel/.config/autostart
 
 # Light shell (Rust) and terminal
 in_root dnf -y install cargo rust fish zoxide eza bat fzf mako
-mkdir "$root/tmp/ringan"; cp -r "$kit"/ringan/{Cargo.toml,Cargo.lock,src} "$root/tmp/ringan/"
-in_root env CARGO_HOME=/tmp/cargo cargo build --release --locked --manifest-path /tmp/ringan/Cargo.toml
-install -Dm755 "$root/tmp/ringan/target/release/uke-ringan" "$root/usr/local/bin/uke-ringan"
-rm -rf "$root/tmp/ringan" "$root/tmp/cargo"; in_root dnf -y remove cargo rust
+for app in ringan pengaturan; do
+    mkdir "$root/tmp/$app"; cp -r "$kit/$app"/{Cargo.toml,Cargo.lock,src} "$root/tmp/$app/"
+    in_root env CARGO_HOME=/tmp/cargo cargo build --release --locked --manifest-path "/tmp/$app/Cargo.toml"
+    install -Dm755 "$root/tmp/$app/target/release/uke-$app" "$root/usr/local/bin/uke-$app"; rm -rf "$root/tmp/$app"
+done
+rm -rf "$root/tmp/cargo"; in_root dnf -y remove cargo rust
+install -Dm644 "$kit/pengaturan/uke-pengaturan.desktop" "$root/usr/local/share/applications/uke-pengaturan.desktop"
+install -Dm755 "$kit/hemat/uke-lonjakan" "$root/usr/local/bin/uke-lonjakan"
+mkdir "$root/tmp/hemat"; cp "$kit/hemat/pasang-batas.sh" "$root/tmp/hemat/"; in_root bash /tmp/hemat/pasang-batas.sh; rm -rf "$root/tmp/hemat"
 install -Dm755 "$kit/ringan/uke-hemat" "$root/usr/local/sbin/uke-hemat"
 install -Dm755 "$kit/ringan/uke-dorong" "$root/usr/local/sbin/uke-dorong"
 install -Dm644 "$kit/ringan/uke-hemat.service" "$root/etc/systemd/system/uke-hemat.service"

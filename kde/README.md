@@ -32,6 +32,7 @@ Waktu buka dan RAM diukur dua kali per aplikasi, yang dicatat kali kedua.
 | Toko | 1,36 dtk, 197 MB | 0,30 dtk, 97 MB | COSMIC Store |
 | Pemantau sistem | 1,04 dtk, 142 MB | 0,31 dtk, 76 MB | COSMIC Monitor |
 | Terminal | 0,28 dtk, 78 MB | 0,12 dtk, 49 MB | Alacritty |
+| Pengaturan | 1,30 dtk, 167 MB | 0,08 dtk, 44 MB | [uke-pengaturan](../pengaturan), halaman lain tetap membuka Pengaturan KDE |
 | File | 0,44 dtk, 85 MB | 0,33 dtk, 77 MB | Dolphin, fiturnya lebih banyak |
 | Editor | 0,25 dtk, 63 MB | 0,30 dtk, 74 MB | KWrite |
 | Gambar | 0,34 dtk, 126 MB | 0,81 dtk, 125 MB | Gwenview |
