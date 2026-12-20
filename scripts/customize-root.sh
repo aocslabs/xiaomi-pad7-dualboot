@@ -54,6 +54,7 @@ install -Dm644 "$kit/bootmenu/uke-bootmenu.service" "$root/etc/systemd/system/uk
 
 install -Dm755 -t "$root/usr/local/bin" "$kit/hypr/uke-rotate" "$kit/hypr/uke-power-key" "$kit/hypr/uke-shell"
 install -Dm755 "$kit/scripts/uke-cek.sh" "$root/usr/local/bin/uke-cek"
+install -Dm755 "$kit/scripts/uke-uji-tulis.sh" "$root/usr/local/bin/uke-uji-tulis"
 install -Dm644 -t "$root/etc/skel/.config/hypr" "$kit/hypr/hyprland.lua" "$kit/hypr/hypridle.conf"
 install -Dm644 "$kit/quickshell/panel/shell.qml" "$root/etc/skel/.config/quickshell/uke-panel/shell.qml"
 install -Dm644 "$kit/quickshell/keyboard/shell.qml" "$root/etc/skel/.config/quickshell/uke-keyboard/shell.qml"

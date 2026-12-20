@@ -27,11 +27,11 @@
 ## Status
 
 <!-- bar:mvp -->
-**Menuju MVP: 52%** `██████████░░░░░░░░░░` 10 dari 19 langkah
+**Menuju MVP: 68%** `█████████████░░░░░░░` 13 dari 19 langkah
 <!-- /bar -->
 
 > [!WARNING]
-> **Tahap alpha. Linux belum pernah dinyalakan di tablet.** Root, cadangan, dan partisi sudah dikerjakan di tablet asli, sedangkan image Linux baru diperiksa di PC. Membuka bootloader dan mengubah partisi menghapus data, dan kesalahan bisa membuat tablet tidak menyala.
+> **Tahap alpha.** Linux sudah menyala di satu Xiaomi Pad 7, tetapi menu boot dan perpindahan OS belum selesai diuji. Lihat [hasil uji](docs/PROGRES.md#hasil-uji-di-tablet). Membuka bootloader dan mengubah partisi menghapus data, dan kesalahan bisa membuat tablet tidak menyala.
 
 ## Fitur
 
@@ -55,7 +55,7 @@
 
 ## Dukungan hardware
 
-Semua baris menunggu uji di tablet ini. Laporan dari proyek hulu ada di [peta kernel](docs/PETA-KERNEL.md).
+Rincian ada di [hasil uji](docs/PROGRES.md#hasil-uji-di-tablet). Issue yang masih terbuka berarti ujinya belum lengkap. Laporan dari proyek hulu ada di [peta kernel](docs/PETA-KERNEL.md).
 
 | Bagian | Uji | Bagian | Uji |
 |---|---|---|---|

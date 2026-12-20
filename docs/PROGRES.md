@@ -1,11 +1,11 @@
 # Progres
 
 <!-- bar:mvp -->
-**Menuju MVP: 52%** `██████████░░░░░░░░░░` 10 dari 19 langkah
+**Menuju MVP: 68%** `█████████████░░░░░░░` 13 dari 19 langkah
 <!-- /bar -->
 
 <!-- bar:harian -->
-**Siap dipakai harian: 0%** `░░░░░░░░░░░░░░░░░░░░` 0 dari 13 langkah
+**Siap dipakai harian: 15%** `███░░░░░░░░░░░░░░░░░` 2 dari 13 langkah
 <!-- /bar -->
 
 **MVP** = menu muncul saat power on, bisa memilih Android dan Linux bolak-balik, layar sentuh dan volume berfungsi.
@@ -43,10 +43,10 @@ flowchart LR
 <details open>
 <summary><b>3. Flash dan nyala pertama</b></summary>
 
-- [ ] Image Linux di-flash ke tablet [#2](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/2)
-- [ ] Linux menyala sampai layar login [#3](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/3)
+- [x] Image Linux di-flash ke tablet [#2](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/2)
+- [x] Linux menyala sampai layar login [#3](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/3)
 - [ ] Masuk ke Hyprland, panel Quickshell tampil [#4](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/4)
-- [ ] Layar sentuh berfungsi [#5](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/5)
+- [x] Layar sentuh berfungsi [#5](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/5)
 - [ ] Tombol volume berfungsi [#6](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/6)
 
 </details>
@@ -67,7 +67,7 @@ flowchart LR
 <summary><b>5. Uji sebelum dipakai sehari-hari (setelah MVP)</b></summary>
 
 - [ ] 10 kali power on, menu selalu muncul [#11](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/11)
-- [ ] Tulis berulang ke penyimpanan, tanpa `OCS error` dan root tidak read-only [#12](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/12)
+- [x] Tulis berulang ke penyimpanan, tanpa `OCS error` dan root tidak read-only [#12](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/12)
 - [ ] Sentuh multi-jari di 4 arah rotasi [#13](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/13)
 - [ ] Tombol power dan kecerahan [#14](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/14)
 - [ ] Wi-Fi [#15](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/15)
@@ -76,7 +76,7 @@ flowchart LR
 - [ ] Kamera [#18](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/18)
 - [ ] Pengisian daya [#19](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/19)
 - [ ] Tidur dan bangun [#20](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/20)
-- [ ] GPU memakai Freedreno/Turnip, bukan llvmpipe [#21](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/21)
+- [x] GPU memakai Freedreno/Turnip, bukan llvmpipe [#21](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/21)
 - [ ] `fastboot set_active a` terbukti mengembalikan Android [#22](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/22)
 - [ ] Akses penyiapan lewat USB dilepas [#23](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/23)
 
@@ -121,6 +121,26 @@ flowchart LR
 
 </details>
 
+## Hasil uji di tablet
+
+Xiaomi Pad 7 `2410CRP4CG`, kernel `7.3.9-8-unstable`, 20 Desember 2026.
+
+| Bagian | Hasil |
+|---|---|
+| Nyala pertama | Berhasil, sekitar 42 detik sampai USB aktif, tanpa layanan gagal |
+| CPU dan RAM | 8 inti, 1,9 / 2,6 / 2,8 GHz, 7,2 GiB |
+| GPU | Adreno 732: Freedreno `FD732` dan Turnip, Mesa 26.3.2 |
+| Layar sentuh | Jalan tanpa data kalibrasi. Wizard akun selesai dengan sentuhan |
+| Tombol volume dan power | Terbaca kernel |
+| Penyimpanan | 10 putaran, 40 GB tulis dan baca ulang, checksum cocok, tanpa `OCS error` |
+| Wi-Fi | Tersambung |
+| Bluetooth | Adaptor menyala, belum dipasangkan |
+| Speaker dan mikrofon | Nada 1 kHz dari speaker terekam jelas oleh mikrofon |
+| Kamera | Depan dan belakang mengirim gambar, sekitar 29 fps |
+| Sensor rotasi, baterai | Terbaca |
+| KDE Plasma | Jalan |
+| Hyprland dan Serpantinum | Terpasang, belum dinyalakan |
+
 ## Sudah diuji di PC saja
 
 <details>
@@ -138,7 +158,6 @@ flowchart LR
 
 ## Belum pasti
 
-- Layar sentuh mungkin butuh data acuan di `/var/lib/uke-touch/reference.bin`. Siapkan mouse atau keyboard USB-C.
 - Arah layar dan skala mungkin perlu disetel (`UKE_MENU_ROTATE`, `UKE_SCALE`).
 - Hyprland belum menjadi sesi bawaan, dan `hyprlock.conf` belum ditulis.
 - Paket Quickshell di COPR dibuat dengan Qt 6.12.0, sedangkan Fedora sudah 6.12.1, dan Quickshell memperingatkan bisa crash. Di uji PC tidak crash. Kalau di tablet crash, Serpantinum, panel cadangan, dan keyboard layar ikut mati. Pilih sesi **Plasma** di layar login sebagai jalan keluar.
