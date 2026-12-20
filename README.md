@@ -37,6 +37,26 @@
 > [!WARNING]
 > **Tahap alpha, diuji di satu tablet.** Menu boot, perpindahan OS, dan Hyprland sudah jalan di Xiaomi Pad 7 acuan. Tidur, Bluetooth dengan perangkat lain, dan rotasi belum selesai diuji. Lihat [hasil uji](docs/PROGRES.md#hasil-uji-di-tablet). Membuka bootloader dan mengubah partisi menghapus data, dan kesalahan bisa membuat tablet tidak menyala.
 
+## Pilih versi
+
+| | Aocsyslabs KDE | Aocsyslabs Hyprland |
+|---|---|---|
+| | ![Aocsyslabs KDE](docs/potret/kde-desktop.jpg) | ![Aocsyslabs Hyprland](docs/potret/ringan-panel.jpg) |
+| RAM saat idle | **1,65 GB**, sekitar 1,85 GB setelah dipakai | **0,97 GB**, sekitar 1,1 GB setelah dipakai |
+| Pembanding | KDE sebelum diubah: ± 2,4 GB (dihitung) | Serpantinum: 1,76 GB |
+| Cocok untuk | Desktop lengkap dengan jendela dan tombolnya | RAM serendah mungkin |
+
+| Waktu membuka | Bawaan KDE | Aocsyslabs |
+|---|---|---|
+| Pengaturan | 1,30 dtk | **0,08 dtk** |
+| Toko aplikasi | 1,36 dtk | **0,30 dtk** |
+| Pemantau sistem | 1,04 dtk | **0,31 dtk** |
+| Terminal | 0,28 dtk | **0,12 dtk** |
+
+Diukur di satu Pad 7, 21 Desember 2026. Aplikasi KDE yang sudah cepat (KWrite, Gwenview, Okular, Dolphin) dipertahankan, karena padanan Rust-nya tidak lebih baik. [Cara ukur dan rinciannya](kde/README.md).
+
+> Semua ini ada di kode, tetapi **belum ada di image rilis v0.2.0-alpha.1**. Pilihan versi di installer masih [desain](design/pratinjau/pemasang-pilih-versi.png).
+
 ## Fitur
 
 | Fitur | Status |
