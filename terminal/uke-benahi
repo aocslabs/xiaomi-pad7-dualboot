@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Closest existing name for a mistyped path or command. Prints nothing when unsure.
+usage: uke-benahi dir PATH | uke-benahi cmd NAME < names        (uke-benahi uji: self-check)"""
+import os, sys
+from difflib import SequenceMatcher
+
+def closest(word, names):
+    w = word.lower()
+    def score(n):
+        m = n.lower()
+        same_letters = sorted(w) == sorted(m)  # swapped letters, the most common slip
+        return max(SequenceMatcher(None, w, m).ratio(), .9 if same_letters else 0, .85 if len(w) > 2 and m.startswith(w) else 0)
+    best = sorted(((score(n), n) for n in names), key=lambda x: (-x[0], len(x[1]), x[1]))
+    return best[0][1] if best and best[0][0] >= .6 else None
+
+def fix_dir(path):
+    full = os.path.expanduser(path)
+    at = '/' if full.startswith('/') else '.'
+    for part in filter(None, full.split('/')):
+        step = os.path.join(at, part)
+        if not os.path.isdir(step):
+            try: names = [e.name for e in os.scandir(at) if e.is_dir() and (part.startswith('.') or not e.name.startswith('.'))]
+            except OSError: return None
+            found = closest(part, names)
+            if not found: return None
+            step = os.path.join(at, found)
+        at = step
+    return os.path.normpath(at)
+
+def test():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(d + '/Dokumen/Proyek/tablet'); os.makedirs(d + '/Unduhan'); os.makedirs(d + '/.config'); os.chdir(d)
+        assert fix_dir('Dokmen/proyke/tabelt') == 'Dokumen/Proyek/tablet'
+        assert fix_dir('undhan') == 'Unduhan' and fix_dir('.confg') == '.config'
+        assert fix_dir(d + '/Dokumen/../unduhan') == d + '/Unduhan'
+        assert fix_dir('zzzz') is None and fix_dir('confg') is None
+    assert closest('gti', ['git', 'gtk', 'ls']) == 'git' and closest('sl', ['ls', 'sh', 'sort']) == 'ls' and closest('qqqq', ['git']) is None
+    print('ok')
+
+if __name__ == '__main__':
+    kind, word = sys.argv[1], (sys.argv[2:] or [''])[0]
+    if kind == 'uji': test()
+    else:
+        found = fix_dir(word) if kind == 'dir' else closest(word, {l.strip() for l in sys.stdin if l.strip()})
+        if not found: sys.exit(1)
+        print(found)

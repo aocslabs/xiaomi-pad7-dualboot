@@ -83,6 +83,19 @@ mkdir "$root/tmp/kt"; cp -r "$kit/kde" "$kit/branding" "$root/tmp/kt/"
 in_root python3 /tmp/kt/kde/buat-tema.py /tmp/kt/tema; in_root bash /tmp/kt/kde/pasang-tema.sh /tmp/kt/tema; rm -rf "$root/tmp/kt"
 install -Dm644 "$kit/kde/uke-kde-rice.desktop" "$root/etc/skel/.config/autostart/uke-kde-rice.desktop"
 
+# Light shell (Rust) and terminal
+in_root dnf -y install cargo rust fish zoxide eza bat fzf mako
+mkdir "$root/tmp/ringan"; cp -r "$kit"/ringan/{Cargo.toml,Cargo.lock,src} "$root/tmp/ringan/"
+in_root env CARGO_HOME=/tmp/cargo cargo build --release --locked --manifest-path /tmp/ringan/Cargo.toml
+install -Dm755 "$root/tmp/ringan/target/release/uke-ringan" "$root/usr/local/bin/uke-ringan"
+rm -rf "$root/tmp/ringan" "$root/tmp/cargo"; in_root dnf -y remove cargo rust
+install -Dm755 "$kit/ringan/uke-hemat" "$root/usr/local/sbin/uke-hemat"
+install -Dm644 "$kit/ringan/uke-hemat.service" "$root/etc/systemd/system/uke-hemat.service"
+install -Dm644 "$kit/ringan/user-hemat.conf" "$root/etc/systemd/system/user@.service.d/60-uke-hemat.conf"
+install -Dm755 "$kit/terminal/uke-benahi" "$root/usr/local/bin/uke-benahi"
+install -Dm644 "$kit/terminal/aocsyslabs.fish" "$root/etc/fish/conf.d/aocsyslabs.fish"
+install -Dm644 "$kit/terminal/foot.ini" "$root/etc/xdg/foot/foot.ini"
+
 # Xiaomi's firmware may not be redistributed: take it out, Linux copies it from the tablet on first start.
 install -m644 "$kit/firmware/firmware.tsv" "$share/firmware.tsv"
 install -Dm755 "$kit/firmware/uke-firmware-import" "$root/usr/local/sbin/uke-firmware-import"

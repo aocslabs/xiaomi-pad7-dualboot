@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# After each login (see user@.service.d): give back memory that only start-up needed.
+set -u
+sleep 30
+# the login screen itself (user 987) does not count
+compgen -G '/run/user/1*/wayland-?' > /dev/null || exit 0
+# These start again by themselves over D-Bus when a program asks for them.
+for s in accounts-daemon udisks2 upower; do
+    [[ $s == udisks2 ]] && findmnt -rno TARGET | grep -q '^/run/media' && continue # a USB drive is in use
+    [[ $s == upower ]] && pgrep -x plasmashell > /dev/null && continue
+    systemctl stop "$s"
+done
+# Move what system services have not touched to swap. The user's session is left alone, so nothing on screen slows down.
+echo '150M swappiness=max' > /sys/fs/cgroup/system.slice/memory.reclaim 2> /dev/null || true

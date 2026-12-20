@@ -1,0 +1,7 @@
+[Unit]
+Description=Lepas memori yang hanya dipakai saat mulai
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/uke-hemat
+Nice=19

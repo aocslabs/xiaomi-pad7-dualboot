@@ -109,6 +109,8 @@ Image tidak berisi browser. Pasang dari Discover setelah Linux menyala. Untuk me
 | `branding/` | Nama sistem, logo, ASCII, fastfetch, dan layar boot |
 | `firmware/` | Menyalin firmware dari partisi Android di tablet itu sendiri |
 | `design/` | Desain semua layar, termasuk tiga installer |
+| [`ringan/`](ringan) | Panel desktop kecil dengan Rust, untuk RAM idle serendah mungkin |
+| [`terminal/`](terminal) | Fish dengan ghost text dan perbaikan salah ketik |
 | [`kde/`](kde) | Tema KDE ungu Aocsyslabs dan penghematan RAM |
 | `scripts/` | Build, root, cadangan, partisi, pembuatan image |
 | `sources.lock` | Commit persis dari proyek uke-linux yang dipakai |

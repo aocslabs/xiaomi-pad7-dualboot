@@ -1,26 +1,49 @@
 #!/usr/bin/env bash
-# Desktop shell for the session: Serpantinum, or the small built-in panel when Serpantinum
-# is missing or dies during startup, so the tablet is never left without a bar.
-# `uke-shell launcher` opens the app launcher of whichever of the two is running.
+# Desktop shell of the Hyprland session.
+#   uke-shell            start the one chosen last
+#   uke-shell ringan     light: one Rust process of a few MB (ringan/)
+#   uke-shell penuh      full: Serpantinum, or the built-in panel when it is missing or dies during startup
+#   uke-shell launcher | keyboard    open them in whichever is running
 set -u
-if [[ ${1-} == launcher ]]; then
-    # Serpantinum's own pid file; `serpantinum msg` alone would start it next to the panel.
-    if kill -0 "$(cat "${XDG_RUNTIME_DIR:-/tmp}/serpantinumd.pid" 2> /dev/null)" 2> /dev/null; then
-        exec serpantinum msg toggle launcher
-    fi
-    exec qs -c uke-panel ipc call shell launcher
-fi
-cfg=${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum
-defaults=/usr/share/uke/serpantinum-settings.json
-template=/usr/share/serpantinum/config/serpantinum/settings.json
+cfg=${XDG_CONFIG_HOME:-$HOME/.config} run=${XDG_RUNTIME_DIR:-/tmp} mode=$cfg/aocsyslabs/mode
+light() { pgrep -xu "$UID" uke-ringan > /dev/null; }
+serpantinum_up() { kill -0 "$(cat "$run/serpantinumd.pid" 2> /dev/null)" 2> /dev/null; }
 
+case ${1-} in
+launcher)
+    if light; then exec uke-ringan menu; fi
+    # `serpantinum msg` alone would start it next to another shell.
+    if serpantinum_up; then exec serpantinum msg toggle launcher; fi
+    exec qs -c uke-panel ipc call shell launcher ;;
+keyboard)
+    if light; then exec uke-ringan keyboard; fi
+    exec qs -c uke-keyboard ipc call keyboard toggle ;;
+ringan | penuh)
+    mkdir -p "${mode%/*}"; echo "$1" > "$mode"
+    if light; then uke-ringan quit; fi
+    if serpantinum_up; then serpantinumd stop > /dev/null 2>&1; fi
+    pkill -xu "$UID" qs; sleep 1 ;;
+esac
+
+if [[ $(cat "$mode" 2> /dev/null) == ringan ]] && command -v uke-ringan > /dev/null; then
+    pgrep -xu "$UID" mako > /dev/null || setsid -f mako > /dev/null 2>&1
+    start=$SECONDS
+    # Run bursts at full clock: panels appear 4-5 times sooner, and idle costs nothing.
+    uclampset -m 1024 uke-ringan
+    # quit, or a crash after a while: not our business. A failed start falls through to the full shell.
+    (( SECONDS - start > 5 )) && exit 0
+fi
+pkill -xu "$UID" mako
+setsid -f qs -c uke-keyboard > /dev/null 2>&1
+defaults=/usr/share/uke/serpantinum-settings.json template=/usr/share/serpantinum/config/serpantinum/settings.json
 if command -v serpantinumd > /dev/null; then
-    if [[ ! -s $cfg/settings.json && -f $defaults ]]; then
+    s=$cfg/serpantinum
+    if [[ ! -s $s/settings.json && -f $defaults ]]; then
         wp=$HOME/Pictures/Wallpapers
-        mkdir -p "$cfg" "$wp"
+        mkdir -p "$s" "$wp"
         cp -n /usr/share/serpantinum/src/assets/wallpapers/* "$wp/" 2> /dev/null
-        jq -s --arg wp "$wp" '.[0] * .[1] * {wallpaperDir: $wp}' "$template" "$defaults" > "$cfg/settings.json.tmp" &&
-            mv "$cfg/settings.json.tmp" "$cfg/settings.json"
+        jq -s --arg wp "$wp" '.[0] * .[1] * {wallpaperDir: $wp}' "$template" "$defaults" > "$s/settings.json.tmp" &&
+            mv "$s/settings.json.tmp" "$s/settings.json"
     fi
     start=$SECONDS
     serpantinumd start

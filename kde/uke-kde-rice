@@ -5,7 +5,7 @@
 #        uke-kde-rice kembali    restore the previous settings (log out and in afterwards)
 set -eu
 share=/usr/share/aocsyslabs cfg=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
-files=(kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc konsolerc kscreenlockerrc ksplashrc kded6rc)
+files=(kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc konsolerc kscreenlockerrc ksplashrc kded6rc breezerc)
 backup=$cfg/aocsyslabs-kde-lama.tgz
 if [[ ${1-} == kembali ]]; then tar xzf "$backup" -C "$cfg"; rm -f "$cfg"/autostart/{blueman,org.kde.discover.notifier,org.kde.kdeconnect.daemon}.desktop; echo "Dipulihkan. Keluar lalu masuk lagi."; exit; fi
 if [[ ! -e $backup ]]; then have=(); for f in "${files[@]}"; do if [[ -e $cfg/$f ]]; then have+=("$f"); fi; done; tar czf "$backup" -C "$cfg" "${have[@]}"; fi
@@ -36,7 +36,7 @@ Color=236,228,245
 Color=255,255,255
 C
 i=0; for c in 46,22,78 255,107,139 98,230,168 255,203,107 150,110,255 194,100,244 120,210,255 236,228,245; do printf '[Color%d]\nColor=%s\n[Color%dIntense]\nColor=%s\n' $i $c $i $c; i=$((i + 1)); done >> "$data/konsole/Aocsyslabs.colorscheme"
-printf '[General]\nName=Aocsyslabs\nParent=FALLBACK/\nCommand=/bin/bash -c "fastfetch; exec bash"\nTerminalColumns=104\nTerminalRows=28\n[Appearance]\nColorScheme=Aocsyslabs\nFont=JetBrains Mono,11,-1,5,400,0,0,0,0,0\n[Interaction Options]\nUnderlineLinksEnabled=true\n' > "$data/konsole/Aocsyslabs.profile"
+printf '[General]\nName=Aocsyslabs\nParent=FALLBACK/\nCommand=/usr/bin/fish\nTerminalColumns=104\nTerminalRows=28\n[Appearance]\nColorScheme=Aocsyslabs\nFont=JetBrains Mono,11,-1,5,400,0,0,0,0,0\n[Interaction Options]\nUnderlineLinksEnabled=true\n' > "$data/konsole/Aocsyslabs.profile"
 kwriteconfig6 --file konsolerc --group KonsoleWindow --key RememberWindowSize false      # otherwise the profile size is ignored
 kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Aocsyslabs.profile
 
@@ -81,7 +81,10 @@ if ! grep -qs '^\[' "$cfg/kdeconnect/trusted_devices"; then sed '/^Hidden=/d; /^
 for m in donationmessage kded_plasma_welcome smbwatcher kded_accounts lookandfeelautoswitcher baloosearchmodule; do kwriteconfig6 --file kded6rc --group "Module-$m" --key autoload false; done
 kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled false
 
-kwriteconfig6 --file kwinrc --group Windows --key BorderlessMaximizedWindows true
+# Minimise, maximise and close: always visible, and big enough for a finger
+kwriteconfig6 --file kwinrc --group Windows --key BorderlessMaximizedWindows false
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
+kwriteconfig6 --file breezerc --group Windeco --key ButtonSize ButtonVeryLarge
 kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false        # panels are 94% opaque: blur costs GPU memory and is barely visible
 kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled false
