@@ -17,6 +17,8 @@ python3 cli/tuxmetal.py check
 python3 cli/tuxmetal.py next --work ~/tuxmetal
 ```
 
+Add `--edition fedora` to every command for KDE as Fedora ships it.
+
 `next` looks at the tablet and names one step. Run it with `run STEP --work ~/tuxmetal`, then ask for `next` again. Steps that erase something only run with a phrase you type yourself. To let an AI agent do this with you, see [AGENTS.md](../AGENTS.md).
 
 | Step | Who | What happens |
@@ -32,17 +34,13 @@ python3 cli/tuxmetal.py next --work ~/tuxmetal
 
 ## By hand
 
-Download all files of the [latest release](https://github.com/aocslabs/tuxmetal/releases) into one folder and unpack them. On Windows:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\siapkan-image.ps1
-```
-
-On Linux or in Termux:
+Download the [latest release](https://github.com/aocslabs/tuxmetal/releases) into one folder: `SHA256SUMS`, `tuxmetal-boot.img`, `menu-kembali-magisk.zip` and the parts of one edition, `tuxmetal-aocsyslabs.img.xz.*` (KDE, Hyprland and Serpantinum) or `tuxmetal-fedora.img.xz*` (KDE as Fedora ships it). GitHub takes files up to 2 GB, so the large image comes in parts. On Linux or in Termux:
 
 ```sh
-sha256sum -c SHA256SUMS --ignore-missing && gunzip -k aocsyslabs-linux.img.gz
+sha256sum -c SHA256SUMS --ignore-missing && cat tuxmetal-aocsyslabs.img.xz.* | xz -d > tuxmetal-aocsyslabs.img && sha256sum -c SHA256SUMS --ignore-missing
 ```
+
+On Windows, join the parts with `copy /b tuxmetal-aocsyslabs.img.xz.00+tuxmetal-aocsyslabs.img.xz.01 tuxmetal-aocsyslabs.img.xz` (all parts, in order) and unpack it with 7-Zip, or let the CLI do all of it.
 
 Then, from Git Bash in `scripts/`, with USB debugging on and Shell allowed in Magisk:
 
@@ -54,11 +52,11 @@ Then, from Git Bash in `scripts/`, with USB debugging on and Shell allowed in Ma
 Then in fastboot:
 
 ```powershell
-fastboot flash linux aocsyslabs-linux.img
+fastboot flash linux tuxmetal-aocsyslabs.img
 ```
 
 ```powershell
-fastboot flash boot_b aocsyslabs-boot.img
+fastboot flash boot_b tuxmetal-boot.img
 ```
 
 ```powershell

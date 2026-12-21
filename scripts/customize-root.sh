@@ -21,7 +21,7 @@ in_root() { chroot "$root" /usr/bin/env -i HOME=/root LANG=C.UTF-8 PATH=/usr/bin
 
 if [[ $edition == aocsyslabs ]]; then
 in_root dnf -y copr enable nett00n/hyprland
-in_root dnf -y install hyprland quickshell hypridle hyprlock hyprpolkitagent xdg-desktop-portal-hyprland \
+in_root dnf -y install hyprland hyprland-guiutils quickshell hypridle hyprlock hyprpolkitagent xdg-desktop-portal-hyprland \
     foot wtype jq brightnessctl iio-sensor-proxy blueman NetworkManager-tui google-noto-sans-fonts wireplumber \
     mesa-demos libcamera-tools vulkan-tools upower
 in_root rpm -q hyprland quickshell

@@ -80,7 +80,7 @@ Measured on one Pad 7 on 21 December 2026. The Fedora KDE figure is calculated. 
 | ![AocStore](docs/potret/aocstore-rustyard.jpg) | **AocStore.** Fedora and Rustyard apps in separate catalogues. Rustyard apps are checked for origin, malware and behaviour before they are installed, then run in a sandbox. |
 | ![RSCode](docs/potret/rscode.jpg) | **Ready to code.** C, C++, Rust, Go, Python, Node.js, Java, Zig, PHP and Lua. `uke-coding` adds [RSCode](https://github.com/rokartur/rscode), VS Code rebuilt in Rust, and Claude Code. |
 
-The current release, `v0.2.0-alpha.1`, has the boot menu, Hyprland and Serpantinum. Everything in this section is in the code and runs on the reference tablet, and comes with the next image. The graphical installer is still a [design](design).
+Release `v0.3.0-alpha.1` has all of this, in two editions. Each piece was tested on the reference tablet; the new image as a whole has not been flashed onto one yet. The graphical installer is still a [design](design).
 
 ## Why native matters
 

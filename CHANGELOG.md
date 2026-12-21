@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.3.0-alpha.1 (21 December 2026)
+
+First release as **TuxMetal**, in two editions: **Aocsyslabs** (KDE, Hyprland and Serpantinum, chosen at login) and **Fedora** (KDE as Fedora ships it). Each piece below was tested on the reference tablet; the image as a whole has not been flashed onto one yet.
+
+### New
+
+- One on-screen keyboard in Rust for KDE and Hyprland, also on the lock screen: five layouts, Esc, Tab, Ctrl, Super, Alt, Fn and arrows; windows move up while you type.
+- Settings and AocStore in Rust, in English and Indonesian; blur strength with a live preview.
+- Blur behind the background only, text stays sharp (foot, Alacritty, Konsole, kitty).
+- Battery with its percentage in the KDE bar.
+- Full screen over the bar: on KDE a swipe from the top edge brings the bar back, on Hyprland a handle at the top.
+- Ready for programming: C, C++, Rust, Go, Python, Node.js, Java, Zig, PHP, Lua; `uke-coding` adds RSCode and Claude Code.
+- `cli/tuxmetal.py` checks support and installs step by step; AGENTS.md lets an AI agent drive it.
+- `uke-pulihkan` runs after every dnf transaction and puts back what package updates overwrite.
+
+### Fixed
+
+- RSCode can be used with a finger (through XWayland); Serpantinum uses Alacritty, which scrolls by finger, instead of kitty.
+- Closed windows no longer stay on screen as transparent ghosts on KDE.
+- Rustyard was missing from the image, so AocStore's Rustyard catalogue was empty.
+
 ## v0.2.0-alpha.1 (21 December 2026)
 
 First release with ready-to-flash images, named **Project Aocsyslabs**.

@@ -11,7 +11,7 @@ Add --json for machine-readable output. Needs Python 3.9+, adb and fastboot; not
 Exit codes: 0 fine, 1 failed, 3 device not supported, 4 no device, 5 a person has to do something.
 Serial numbers are never printed.
 """
-import argparse, gzip, hashlib, json, os, re, shutil, subprocess, sys, urllib.request
+import argparse, hashlib, json, lzma, os, re, shutil, subprocess, sys, urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -114,12 +114,18 @@ def do(s, dev, work, port, mark):
             os.replace(files / (n + '.part'), files / n)
         get('SHA256SUMS')
         sums = {n.lstrip('*'): h for h, n in (l.split(None, 1) for l in (files / 'SHA256SUMS').read_text().splitlines() if l.strip())}
-        for n in port['files']:
+        # GitHub takes files up to 2 GB, so a large image comes as image.xz.00, image.xz.01, ...
+        parts = sorted(n for n in sums if n == port['image'] + '.xz' or re.fullmatch(re.escape(port['image']) + r'\.xz\.\d\d', n))
+        if not parts: raise Stop(FAILED, f'Release {port["release"]} has no {port["image"]}.')
+        for n in parts + [port['boot'], *port['extra']]:
             if not (files / n).exists() or sha(files / n) != sums[n]: get(n)
             if sha(files / n) != sums[n]: raise Stop(FAILED, f'{n} is damaged. Run this step again.')
-        image = files / port['image']
-        with gzip.open(files / (port['image'] + '.gz')) as r, open(image, 'wb') as f: shutil.copyfileobj(r, f, 1 << 22)
-        if sha(image) != sums[port['image']]: raise Stop(FAILED, 'The unpacked image is damaged.')
+        image, unpack = files / port['image'], lzma.LZMADecompressor()
+        with open(image, 'wb') as f:
+            for n in parts:
+                with open(files / n, 'rb') as r:
+                    while b := r.read(1 << 22): f.write(unpack.decompress(b))
+        if not unpack.eof or sha(image) != sums[port['image']]: raise Stop(FAILED, 'The unpacked image is damaged.')
     elif s['id'] == 'backup':
         shutil.rmtree(backup, ignore_errors=True)  # an unfinished one: a finished backup is marked and never gets here
         stream(bash(), 'backup.sh', backup.as_posix(), cwd=REPO / 'scripts')
@@ -145,6 +151,7 @@ def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('command', choices=['check', 'devices', 'next', 'run', 'selftest']); a.add_argument('step', nargs='?')
     a.add_argument('--work', type=Path); a.add_argument('--confirm'); a.add_argument('--json', action='store_true')
+    a.add_argument('--edition', default='aocsyslabs', help='aocsyslabs (KDE, Hyprland, Serpantinum; default) or fedora (KDE as Fedora ships it)')
     o = a.parse_args(argv)
     def say(code, data, text): print(json.dumps(dict(data, exit=code), indent=2) if o.json else text); return code
     try:
@@ -157,7 +164,9 @@ def main(argv=None):
         if o.command == 'check' or not good:
             return say(OK if good else UNSUPPORTED, dict(supported=good, reasons=why, device=dev), ('SUPPORTED: ' if good else 'NOT SUPPORTED: ') + ' '.join(why))
         if not o.work: raise Stop(FAILED, 'Give a folder for downloads and the backup: --work DIR')
-        work = o.work.resolve(); work.mkdir(parents=True, exist_ok=True); port, note = known[dev['codename']], work / 'state.json'
+        work = o.work.resolve(); work.mkdir(parents=True, exist_ok=True); port, note = dict(known[dev['codename']]), work / 'state.json'
+        if o.edition not in port['editions']: raise Stop(FAILED, f'Editions: {", ".join(port["editions"])}')
+        port['image'] = port['editions'][o.edition]
         done = json.loads(note.read_text()) if note.exists() else []
         s = next_step(dev, work, port, done)
         if o.command == 'next': return say(HUMAN if s['who'] == 'human' else OK, dict(step=s, done=done), f'{s["id"]} ({s["who"]}): {s["what"]}' + (f'\nA person must type: --confirm {s["confirm"]}' if s['confirm'] else ''))

@@ -82,7 +82,7 @@ Diukur di satu Pad 7 pada 21 Desember 2026. Angka Fedora KDE hasil hitungan. [Ca
 | ![AocStore](docs/potret/aocstore-rustyard.jpg) | **AocStore.** Aplikasi Fedora dan Rustyard di katalog terpisah. Aplikasi Rustyard diperiksa asal, virus, dan perilakunya sebelum dipasang, lalu dijalankan di sandbox. |
 | ![RSCode](docs/potret/rscode.jpg) | **Siap untuk coding.** C, C++, Rust, Go, Python, Node.js, Java, Zig, PHP, dan Lua. `uke-coding` menambahkan [RSCode](https://github.com/rokartur/rscode), yaitu VS Code yang dibuat ulang dengan Rust, dan Claude Code. |
 
-Rilis saat ini, `v0.2.0-alpha.1`, berisi menu boot, Hyprland, dan Serpantinum. Semua yang ada di bagian ini sudah ada di kode dan jalan di tablet acuan, dan akan ikut di image berikutnya. Installer dengan tombol masih berupa [desain](design).
+Rilis `v0.3.0-alpha.1` berisi semua ini, dalam dua edisi. Setiap bagiannya sudah diuji di tablet acuan; image barunya secara utuh belum pernah di-flash ke tablet. Installer dengan tombol masih berupa [desain](design).
 
 ## Kenapa native itu penting
 
