@@ -28,7 +28,7 @@ pub struct State { pub setup: Setup, pub layer: Layer, pub shift: u8, pub ctrl: 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Key { pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub name: &'static str }
 
-pub const BAR: f32 = 30.;
+pub const BAR: f32 = 42.; // the strip with style, grip and hide: tall enough for a finger
 fn rows(s: &State) -> Vec<Vec<&'static str>> {
     let split = |s: &'static str| s.split(' ').collect::<Vec<_>>();
     let mut r = match s.layer {
@@ -77,9 +77,9 @@ pub fn keys(s: &State, w: f32, h: f32) -> Vec<Key> {
     }
     // The bar on top: change style, drag to resize, hide.
     let (first, last) = (blocks[0], *blocks.last().unwrap());
-    v.push(Key { x: first.0 + 4., y: 0., w: 62., h: BAR, name: "^style" });
-    v.push(Key { x: last.0 + last.1 - 66., y: 0., w: 62., h: BAR, name: "^hide" });
-    v.push(Key { x: first.0 + 70., y: 0., w: if blocks.len() == 1 { first.1 - 140. } else { first.1 - 74. }, h: BAR, name: "^grip" });
+    v.push(Key { x: first.0 + 4., y: 0., w: 88., h: BAR, name: "^style" });
+    v.push(Key { x: last.0 + last.1 - 92., y: 0., w: 88., h: BAR, name: "^hide" });
+    v.push(Key { x: first.0 + 96., y: 0., w: if blocks.len() == 1 { first.1 - 192. } else { first.1 - 100. }, h: BAR, name: "^grip" });
     v
 }
 pub fn find<'a>(keys: &'a [Key], x: f32, y: f32) -> Option<&'a Key> { keys.iter().find(|k| x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h) }

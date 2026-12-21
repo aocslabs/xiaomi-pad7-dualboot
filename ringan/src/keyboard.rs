@@ -44,7 +44,7 @@ enum Link {
 struct Board {
     registry: RegistryState, seats: SeatState, outputs: OutputState, compositor: CompositorState, shm: Shm, qh: QueueHandle<Board>, timers: LoopHandle<'static, Board>,
     link: Link, state: State, keys: Vec<Key>, size: (f32, f32), scale: i32, drawn: String, opt: usvg::Options<'static>,
-    fingers: HashMap<i32, String>, round: u64, drag: Option<(i32, f32, f32)>, started: Instant, has_touch: bool, quit: bool,
+    fingers: HashMap<i32, String>, round: u64, drag: Option<(i32, f32, f32)>, started: Instant, dismissed: Option<Instant>, has_touch: bool, quit: bool,
 }
 fn setup_file() -> PathBuf { PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(".config/aocsyslabs/keyboard") }
 fn control() -> PathBuf { PathBuf::from(env::var_os("XDG_RUNTIME_DIR").unwrap_or_default()).join("uke-keyboard.sock") }
@@ -178,7 +178,9 @@ impl Board {
             "^style" => { s.setup.next(); self.save(); return self.reshape() }
             "^hide" => {
                 // KWin has to know, or it would not open the keyboard again for the same field.
-                if matches!(self.link, Link::Kwin { .. }) { let _ = std::process::Command::new("busctl").args(["--user", "set-property", "org.kde.KWin", "/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard", "active", "b", "false"]).spawn(); }
+                // ... and before the keyboard goes, or a text field that updates itself opens it again at once.
+                if matches!(self.link, Link::Kwin { .. }) { let _ = std::process::Command::new("busctl").args(["--user", "set-property", "org.kde.KWin", "/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard", "active", "b", "false"]).status(); }
+                self.dismissed = Some(Instant::now());
                 return self.hide();
             }
             "^grip" => return,
@@ -238,6 +240,8 @@ impl Dispatch<ZwpInputMethodV1, ()> for Board {
         match e {
             zwp_input_method_v1::Event::Activate { id } => {
                 if let Link::Kwin { context, serial, .. } = &mut b.link { if let Some(old) = context.replace(id) { old.destroy() } *serial = 0 }
+                // right after the hide key, this is the app asking again, not the user
+                if b.dismissed.is_some_and(|t| t.elapsed() < Duration::from_millis(800)) { return }
                 b.show()
             }
             zwp_input_method_v1::Event::Deactivate { context: gone } => {
@@ -276,7 +280,8 @@ impl Dispatch<ZwpInputMethodV2, ()> for Board {
                 *done += 1;
                 if *wanted == *active { return }
                 *active = *wanted;
-                if *active { if !real_keyboard() { b.show() } } else {
+                let asked_again = b.dismissed.is_some_and(|t| t.elapsed() < Duration::from_millis(800));
+                if *active { if !real_keyboard() && !asked_again { b.show() } } else {
                     // Moving from one field to the next closes and opens again at once: wait a moment instead of flickering.
                     let _ = b.timers.insert_source(Timer::from_duration(Duration::from_millis(180)), |_, _, b: &mut Board| { if let Link::Wlr { active: false, .. } = b.link { b.hide() } TimeoutAction::Drop });
                 }
@@ -380,7 +385,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Ok(font) = fs::read("/usr/share/fonts/vernnobile-nunito-fonts/Nunito-Bold.otf") { opt.fontdb_mut().load_font_data(font) }
     let mut board = Board {
         registry: RegistryState::new(&globals), seats, outputs: OutputState::new(&globals, &qh), compositor: CompositorState::bind(&globals, &qh)?, shm: Shm::bind(&globals, &qh)?, qh, timers: handle.clone(),
-        link, state: State::default(), keys: vec![], size: (0., 0.), scale: 2, drawn: String::new(), opt, fingers: HashMap::new(), round: 0, drag: None, started: Instant::now(), has_touch: false, quit: false,
+        link, state: State::default(), keys: vec![], size: (0., 0.), scale: 2, drawn: String::new(), opt, fingers: HashMap::new(), round: 0, drag: None, started: Instant::now(), dismissed: None, has_touch: false, quit: false,
     };
     let _ = fs::remove_file(control());
     let listen = UnixListener::bind(control())?;
