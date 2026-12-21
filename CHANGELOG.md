@@ -6,6 +6,7 @@ First release as **TuxMetal**, in two editions: **Aocsyslabs** (KDE, Hyprland an
 
 ### New
 
+- Six 8-bit wallpapers (TuxMetal City, Aurora Tux, Ferris Sunset, Space Rocket, RPG Kernel Panic, Katana), listed in Pengaturan > Tampilan; their generator is in design/wallpaper-8bit
 - One on-screen keyboard in Rust for KDE and Hyprland, also on the lock screen: five layouts, Esc, Tab, Ctrl, Super, Alt, Fn and arrows; windows move up while you type.
 - Settings and AocStore in Rust, in English and Indonesian; blur strength with a live preview.
 - Blur behind the background only, text stays sharp (foot, Alacritty, Konsole, kitty).

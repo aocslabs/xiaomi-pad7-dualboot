@@ -4,6 +4,7 @@ set -euo pipefail
 from=$(realpath -e "$1") kit=$(cd "$(dirname "$0")/.." && pwd) share=/usr/share/aocsyslabs
 cp -r --no-preserve=ownership "$from"/* /usr/share/
 install -Dm644 "$kit/branding/wallpaper/aocsyslabs.png" "$share/wallpaper/aocsyslabs.png"
+install -Dm644 -t "$share/wallpaper" "$kit"/branding/wallpaper/8bit/*.png   # 8-bit set, listed in Pengaturan > Tampilan
 install -Dm644 "$kit/branding/logo-terang.svg" /usr/share/icons/hicolor/scalable/apps/aocsyslabs-terang.svg
 mkdir -p "$share/cosmic"; cp -r --no-preserve=ownership "$kit"/kde/cosmic/. "$share/cosmic/"
 install -Dm755 "$kit/kde/uke-kde-rice" /usr/local/bin/uke-kde-rice
