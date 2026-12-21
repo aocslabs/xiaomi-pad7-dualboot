@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Closest existing name for a mistyped path or command. Prints nothing when unsure.
-usage: uke-benahi dir PATH | uke-benahi cmd NAME < names        (uke-benahi uji: self-check)"""
+usage: uke-benahi dir PATH | uke-benahi path PATH (a file may end it) | uke-benahi cmd NAME < names        (uke-benahi uji: self-check)"""
 import os, sys
 from difflib import SequenceMatcher
 
@@ -13,13 +13,15 @@ def closest(word, names):
     best = sorted(((score(n), n) for n in names), key=lambda x: (-x[0], len(x[1]), x[1]))
     return best[0][1] if best and best[0][0] >= .6 else None
 
-def fix_dir(path):
+def fix_dir(path, file_last=False):
     full = os.path.expanduser(path)
     at = '/' if full.startswith('/') else '.'
-    for part in filter(None, full.split('/')):
+    parts = [p for p in full.split('/') if p]
+    for i, part in enumerate(parts):
         step = os.path.join(at, part)
-        if not os.path.isdir(step):
-            try: names = [e.name for e in os.scandir(at) if e.is_dir() and (part.startswith('.') or not e.name.startswith('.'))]
+        last = file_last and i == len(parts) - 1
+        if not (os.path.exists(step) if last else os.path.isdir(step)):
+            try: names = [e.name for e in os.scandir(at) if (last or e.is_dir()) and (part.startswith('.') or not e.name.startswith('.'))]
             except OSError: return None
             found = closest(part, names)
             if not found: return None
@@ -35,6 +37,8 @@ def test():
         assert fix_dir('undhan') == 'Unduhan' and fix_dir('.confg') == '.config'
         assert fix_dir(d + '/Dokumen/../unduhan') == d + '/Unduhan'
         assert fix_dir('zzzz') is None and fix_dir('confg') is None
+        open(d + '/Dokumen/laporan.pdf', 'w').close()
+        assert fix_dir('dokumen/lapran.pdf', True) == 'Dokumen/laporan.pdf' and fix_dir('dokumen/lapran.pdf') is None
     assert closest('gti', ['git', 'gtk', 'ls']) == 'git' and closest('sl', ['ls', 'sh', 'sort']) == 'ls' and closest('qqqq', ['git']) is None
     print('ok')
 
@@ -42,6 +46,6 @@ if __name__ == '__main__':
     kind, word = sys.argv[1], (sys.argv[2:] or [''])[0]
     if kind == 'uji': test()
     else:
-        found = fix_dir(word) if kind == 'dir' else closest(word, {l.strip() for l in sys.stdin if l.strip()})
+        found = fix_dir(word, kind == 'path') if kind in ('dir', 'path') else closest(word, {l.strip() for l in sys.stdin if l.strip()})
         if not found: sys.exit(1)
         print(found)

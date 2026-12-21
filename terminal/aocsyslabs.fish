@@ -122,6 +122,65 @@ function cd --wraps cd --description 'cd, with typing mistakes corrected'
 end
 
 # A mistyped command is never run by itself: the corrected line is put on the next prompt, Enter runs it.
+# Grey suggestions from the first day: fish suggests from history, so a new user starts with
+# the everyday commands in it, once. The last one added wins, so typing l suggests ls.
+if status is-interactive; and not test -e ~/.local/share/aocsyslabs/riwayat-1
+    for c in 'sudo dnf upgrade' 'sudo dnf install ' 'dnf search ' 'git log --oneline' 'git pull' 'git push' \
+            'git commit -m ""' 'git add .' 'git diff' 'git status' 'cargo run' 'cargo build --release' \
+            'python3 ' 'nano ' 'mkdir -p ' 'cp -r ' 'mv ' 'rm -r ' 'cat ' 'grep -rn ' 'tree' 'fastfetch' \
+            'btop' 'df -h' 'free -h' 'ip a' \
+            (for d in DOWNLOAD DOCUMENTS; string replace -- $HOME 'cd ~' (xdg-user-dir $d 2>/dev/null); end) \
+            'cd ..' 'la' 'll' 'ls'
+        history append -- $c
+    end
+    mkdir -p ~/.local/share/aocsyslabs; touch ~/.local/share/aocsyslabs/riwayat-1
+end
+
+# Tab: when nothing matches the word being typed, it is a typing mistake; put the closest
+# existing file or folder in its place, then complete as usual.
+function __uke_tab
+    set -l tok (commandline -ct)
+    set -l before (commandline -cpo)
+    if test (count $before) -gt 0; and test -n "$tok"; and not string match -q -- '-*' $tok
+        and test (count (complete -C (commandline -cp))) -eq 0
+        set -l path (string replace -r '^~' $HOME -- $tok)
+        set -l to (uke-benahi path $path); or set to (uke-benahi dir (path dirname -- $path))/(path basename -- $path)
+        test -n "$to"; and test "$to" != "$path"; and test -e "$to" -o -d (path dirname -- $to)
+        and commandline -t -- (string replace -r "^$HOME" '~' -- $to | string escape --no-quoted)
+    end
+    commandline -f complete
+end
+bind tab __uke_tab
+
+# cp and mv: a source or a destination folder that does not exist is a typing mistake;
+# go to the closest one, and say so. A new name in a folder that exists is left alone.
+function __uke_salin
+    set -l cmd $argv[1]; set -e argv[1]
+    set -l opts; set -l names
+    for a in $argv
+        if string match -q -- '-*' $a; set -a opts $a; else; set -a names $a; end
+    end
+    if test (count $names) -lt 2; command $cmd $argv; return; end
+    for i in (seq (count $names))
+        set -l n $names[$i]
+        test -e "$n"; and continue
+        set -l to
+        if test $i -lt (count $names)
+            set to (uke-benahi path $n)
+        else if string match -q -- '*/' $n; or test (count $names) -gt 2
+            set to (uke-benahi dir $n)
+        else if not test -d (path dirname -- $n)
+            set to (uke-benahi dir (path dirname -- $n)); and set to $to/(path basename -- $n)
+        end
+        test -n "$to"; or continue
+        set_color 8A6FB0; echo "$n → "(set_color C264F4 --bold)"$to"(set_color normal)
+        set names[$i] $to
+    end
+    command $cmd $opts -- $names
+end
+function cp --wraps cp; __uke_salin cp $argv; end
+function mv --wraps mv; __uke_salin mv $argv; end
+
 function fish_command_not_found
     if string match -q '*/*' -- $argv[1]; and set -l to (uke-benahi dir $argv[1])
         cd $argv[1]
