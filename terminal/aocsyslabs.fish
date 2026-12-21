@@ -29,6 +29,32 @@ bind ctrl-f accept-autosuggestion
 
 # Finished prompts shrink to one line, so scrolling back stays readable
 set -g fish_transient_prompt 1
+# Icons from Symbols Nerd Font, as in end-4's dots (written anew for this prompt, in our colours)
+function __aoc_ikon_folder
+    set -l name (path basename -- $PWD)
+    if test "$PWD" = "$HOME"; echo \uf015; return; end
+    switch (string lower -- $name)
+        case desktop; echo \uf108
+        case documents dokumen; echo \uf15c
+        case downloads unduhan; echo \uf019
+        case music musik; echo \uf001
+        case pictures gambar; echo \uf03e
+        case videos video; echo \uf03d
+        case github; echo \uf09b
+        case proyek projects code src; echo \uf121
+        case '*'; echo \uf07c
+    end
+end
+function __aoc_ikon_proyek
+    # the language of the project the shell is in, if it shows
+    set -l out
+    test -e Cargo.toml; and set -a out \ue7a8
+    test -e pyproject.toml -o -e requirements.txt -o -e setup.py; and set -a out \ue73c
+    test -e package.json; and set -a out \ue718
+    test -e go.mod; and set -a out \ue626
+    test -e CMakeLists.txt -o -e Makefile; and set -a out \ue61e
+    string join ' ' -- $out
+end
 function fish_prompt
     set -l ok $status
     if contains -- --final-rendering $argv
@@ -37,17 +63,32 @@ function fish_prompt
     end
     set -l took $CMD_DURATION
     set_color 4B1E86; echo -n '╭─'
-    # icons from Symbols Nerd Font, as in end-4's dots: a house at home, a folder elsewhere
-    set -l where \uf07c; string match -q -- "$HOME*" $PWD; and set where \uf015
-    set_color ECE4F5 --background=4B1E86 --bold; echo -n " $where "(prompt_pwd --full-length-dirs 2)' '; set_color normal
+    # who
+    set_color ECE4F5 --background=2E164E; echo -n " "\uf007" $USER "
+    if set -q SSH_TTY; echo -n \uf108" $hostname "; end
+    # where: an icon for the folder, a lock when it cannot be written
+    set_color ECE4F5 --background=4B1E86 --bold; echo -n " "(__aoc_ikon_folder)" "(prompt_pwd --full-length-dirs 2)
+    test -w . ; or echo -n " "\uf023
+    echo -n ' '; set_color normal
+    # git: branch, then what changed
     set -l branch (command git branch --show-current 2>/dev/null)
     if test -n "$branch"
+        set -l st (command git status --porcelain=v1 --branch 2>/dev/null)
         set_color 18121E --background=AE3DFB --bold; echo -n " "\ue725" $branch"
-        test -n "$(command git status --porcelain 2>/dev/null | head -1)"; and echo -n ' *'
+        set -l staged (string match -r '^[MADRC]' -- $st | count)
+        set -l changed (string match -r '^.[MD]' -- $st | count)
+        set -l new (string match -r '^\?\?' -- $st | count)
+        test $staged -gt 0; and echo -n " "\uf067"$staged"
+        test $changed -gt 0; and echo -n " "\uf040"$changed"
+        test $new -gt 0; and echo -n " "\uf128"$new"
+        string match -qr 'ahead \d+' -- $st[1]; and echo -n " "\uf062(string match -r 'ahead (\d+)' -- $st[1])[2]
+        string match -qr 'behind \d+' -- $st[1]; and echo -n " "\uf063(string match -r 'behind (\d+)' -- $st[1])[2]
         echo -n ' '; set_color normal
     end
-    if set -q SSH_TTY; set_color 78D2FF; echo -n " $hostname"; end
-    if test "$took" -gt 3000; set_color FFCB6B; echo -n " "\uf017" "(math -s0 $took / 1000)" dtk"; end
+    # the project's language, how long the last command took, and whether it failed
+    set -l lang (__aoc_ikon_proyek)
+    if test -n "$lang"; set_color 78D2FF; echo -n " $lang"; end
+    if test "$took" -gt 1000; set_color FFCB6B; echo -n " "\uf252" "(math -s1 $took / 1000)" dtk"; end
     if test $ok -ne 0; set_color FF6B8B; echo -n " "\uf00d" $ok"; end
     echo
     set_color 4B1E86; echo -n '╰─'
@@ -99,13 +140,32 @@ function __uke_isi --on-event fish_prompt
 end
 
 type -q zoxide; and zoxide init fish --cmd z | source
+# Colours of what commands print: one palette, many hues. Files by kind: code cyan, config yellow,
+# text white, documents lilac, pictures pink, sound and video green, archives orange.
+set -gx LS_COLORS 'di=1;38;2;194;100;244:ex=1;38;2;98;230;168:ln=38;2;120;210;255:or=38;2;255;107;139:*.rs=38;2;120;210;255:*.py=38;2;120;210;255:*.js=38;2;120;210;255:*.ts=38;2;120;210;255:*.tsx=38;2;120;210;255:*.jsx=38;2;120;210;255:*.go=38;2;120;210;255:*.c=38;2;120;210;255:*.h=38;2;120;210;255:*.cpp=38;2;120;210;255:*.hpp=38;2;120;210;255:*.cc=38;2;120;210;255:*.java=38;2;120;210;255:*.kt=38;2;120;210;255:*.swift=38;2;120;210;255:*.rb=38;2;120;210;255:*.php=38;2;120;210;255:*.lua=38;2;120;210;255:*.sh=38;2;120;210;255:*.bash=38;2;120;210;255:*.fish=38;2;120;210;255:*.zsh=38;2;120;210;255:*.zig=38;2;120;210;255:*.nim=38;2;120;210;255:*.dart=38;2;120;210;255:*.sql=38;2;120;210;255:*.html=38;2;120;210;255:*.css=38;2;120;210;255:*.scss=38;2;120;210;255:*.vue=38;2;120;210;255:*.svelte=38;2;120;210;255:*.toml=38;2;255;203;107:*.json=38;2;255;203;107:*.jsonc=38;2;255;203;107:*.yaml=38;2;255;203;107:*.yml=38;2;255;203;107:*.ini=38;2;255;203;107:*.conf=38;2;255;203;107:*.cfg=38;2;255;203;107:*.env=38;2;255;203;107:*.lock=38;2;255;203;107:*.xml=38;2;255;203;107:*.desktop=38;2;255;203;107:*.service=38;2;255;203;107:*.md=38;2;236;228;245:*.txt=38;2;236;228;245:*.rst=38;2;236;228;245:*.org=38;2;236;228;245:*.tex=38;2;236;228;245:*.csv=38;2;236;228;245:*.log=38;2;236;228;245:*.png=38;2;255;107;139:*.jpg=38;2;255;107;139:*.jpeg=38;2;255;107;139:*.gif=38;2;255;107;139:*.webp=38;2;255;107;139:*.svg=38;2;255;107;139:*.bmp=38;2;255;107;139:*.ico=38;2;255;107;139:*.heic=38;2;255;107;139:*.avif=38;2;255;107;139:*.mp3=38;2;98;230;168:*.flac=38;2;98;230;168:*.ogg=38;2;98;230;168:*.wav=38;2;98;230;168:*.opus=38;2;98;230;168:*.m4a=38;2;98;230;168:*.mp4=38;2;98;230;168:*.mkv=38;2;98;230;168:*.webm=38;2;98;230;168:*.mov=38;2;98;230;168:*.avi=38;2;98;230;168:*.zip=38;2;255;159;90:*.tar=38;2;255;159;90:*.gz=38;2;255;159;90:*.xz=38;2;255;159;90:*.zst=38;2;255;159;90:*.bz2=38;2;255;159;90:*.7z=38;2;255;159;90:*.rar=38;2;255;159;90:*.rpm=38;2;255;159;90:*.deb=38;2;255;159;90:*.appimage=38;2;255;159;90:*.iso=38;2;255;159;90:*.img=38;2;255;159;90:*.pdf=38;2;208;140;255:*.epub=38;2;208;140;255:*.doc=38;2;208;140;255:*.docx=38;2;208;140;255:*.odt=38;2;208;140;255:*.ods=38;2;208;140;255:*.xls=38;2;208;140;255:*.xlsx=38;2;208;140;255:*.ppt=38;2;208;140;255:*.pptx=38;2;208;140;255'
 if type -q eza
-    set -gx EZA_COLORS 'di=1;38;2;194;100;244:ex=38;2;98;230;168:ln=38;2;120;210;255:da=38;2;138;111;176:uu=38;2;138;111;176:sn=38;2;208;140;255:sb=38;2;208;140;255'
-    alias ls 'eza --group-directories-first'
-    alias ll 'eza -l --group-directories-first --git --time-style=relative'
-    alias la 'eza -la --group-directories-first --git --time-style=relative'
-    alias tree 'eza --tree --level=3'
+    set -gx EZA_COLORS 'di=1;38;2;194;100;244:ex=1;38;2;98;230;168:ln=38;2;120;210;255:or=38;2;255;107;139:fi=38;2;236;228;245:da=38;2;138;111;176:uu=38;2;208;140;255:gu=38;2;138;111;176:un=38;2;255;203;107:sn=38;2;208;140;255:sb=38;2;138;111;176:ur=38;2;255;203;107:uw=38;2;255;107;139:ux=38;2;98;230;168:ue=38;2;98;230;168:gr=38;2;255;203;107:gw=38;2;255;107;139:gx=38;2;98;230;168:tr=38;2;255;203;107:tw=38;2;255;107;139:tx=38;2;98;230;168:ga=38;2;98;230;168:gm=38;2;255;203;107:gd=38;2;255;107;139:gv=38;2;208;140;255:gt=38;2;120;210;255:*.rs=38;2;120;210;255:*.py=38;2;120;210;255:*.js=38;2;120;210;255:*.ts=38;2;120;210;255:*.tsx=38;2;120;210;255:*.jsx=38;2;120;210;255:*.go=38;2;120;210;255:*.c=38;2;120;210;255:*.h=38;2;120;210;255:*.cpp=38;2;120;210;255:*.hpp=38;2;120;210;255:*.cc=38;2;120;210;255:*.java=38;2;120;210;255:*.kt=38;2;120;210;255:*.swift=38;2;120;210;255:*.rb=38;2;120;210;255:*.php=38;2;120;210;255:*.lua=38;2;120;210;255:*.sh=38;2;120;210;255:*.bash=38;2;120;210;255:*.fish=38;2;120;210;255:*.zsh=38;2;120;210;255:*.zig=38;2;120;210;255:*.nim=38;2;120;210;255:*.dart=38;2;120;210;255:*.sql=38;2;120;210;255:*.html=38;2;120;210;255:*.css=38;2;120;210;255:*.scss=38;2;120;210;255:*.vue=38;2;120;210;255:*.svelte=38;2;120;210;255:*.toml=38;2;255;203;107:*.json=38;2;255;203;107:*.jsonc=38;2;255;203;107:*.yaml=38;2;255;203;107:*.yml=38;2;255;203;107:*.ini=38;2;255;203;107:*.conf=38;2;255;203;107:*.cfg=38;2;255;203;107:*.env=38;2;255;203;107:*.lock=38;2;255;203;107:*.xml=38;2;255;203;107:*.desktop=38;2;255;203;107:*.service=38;2;255;203;107:*.md=38;2;236;228;245:*.txt=38;2;236;228;245:*.rst=38;2;236;228;245:*.org=38;2;236;228;245:*.tex=38;2;236;228;245:*.csv=38;2;236;228;245:*.log=38;2;236;228;245:*.png=38;2;255;107;139:*.jpg=38;2;255;107;139:*.jpeg=38;2;255;107;139:*.gif=38;2;255;107;139:*.webp=38;2;255;107;139:*.svg=38;2;255;107;139:*.bmp=38;2;255;107;139:*.ico=38;2;255;107;139:*.heic=38;2;255;107;139:*.avif=38;2;255;107;139:*.mp3=38;2;98;230;168:*.flac=38;2;98;230;168:*.ogg=38;2;98;230;168:*.wav=38;2;98;230;168:*.opus=38;2;98;230;168:*.m4a=38;2;98;230;168:*.mp4=38;2;98;230;168:*.mkv=38;2;98;230;168:*.webm=38;2;98;230;168:*.mov=38;2;98;230;168:*.avi=38;2;98;230;168:*.zip=38;2;255;159;90:*.tar=38;2;255;159;90:*.gz=38;2;255;159;90:*.xz=38;2;255;159;90:*.zst=38;2;255;159;90:*.bz2=38;2;255;159;90:*.7z=38;2;255;159;90:*.rar=38;2;255;159;90:*.rpm=38;2;255;159;90:*.deb=38;2;255;159;90:*.appimage=38;2;255;159;90:*.iso=38;2;255;159;90:*.img=38;2;255;159;90:*.pdf=38;2;208;140;255:*.epub=38;2;208;140;255:*.doc=38;2;208;140;255:*.docx=38;2;208;140;255:*.odt=38;2;208;140;255:*.ods=38;2;208;140;255:*.xls=38;2;208;140;255:*.xlsx=38;2;208;140;255:*.ppt=38;2;208;140;255:*.pptx=38;2;208;140;255'
+    alias ls 'eza --group-directories-first --icons=auto'
+    alias ll 'eza -l --group-directories-first --icons=auto --git --time-style=relative'
+    alias la 'eza -la --group-directories-first --icons=auto --git --time-style=relative'
+    alias tree 'eza --tree --level=3 --icons=auto'
 end
+# matches pink, file names cyan, line numbers yellow
+set -gx GREP_COLORS 'mt=1;38;2;255;107;139:fn=38;2;120;210;255:ln=38;2;255;203;107:se=38;2;138;111;176'
+alias grep 'grep --color=auto'
+alias diff 'diff --color=auto'
+alias ip 'ip -color=auto'
+# manual pages in colour, through bat
+if type -q bat
+    set -gx MANPAGER "sh -c 'col -bx | bat -l man -p --theme=Dracula'"
+    set -gx MANROFFOPT -c
+end
+# the completion menu (Tab)
+set -g fish_pager_color_prefix C264F4 --bold
+set -g fish_pager_color_completion ECE4F5
+set -g fish_pager_color_description 8A6FB0 --italics
+set -g fish_pager_color_progress 18121E --background=AE3DFB
+set -g fish_pager_color_selected_background --background=4B1E86
 type -q bat; and alias cat 'bat -pp --theme=Dracula'
 abbr -a .. 'cd ..'
 abbr -a ... 'cd ../..'
