@@ -139,6 +139,11 @@ install -Dm755 "$kit/ringan/uke-dorong" "$root/usr/local/sbin/uke-dorong"
 install -Dm644 "$kit/ringan/uke-hemat.service" "$root/etc/systemd/system/uke-hemat.service"
 install -Dm644 "$kit/ringan/user-hemat.conf" "$root/etc/systemd/system/user@.service.d/60-uke-hemat.conf"
 install -Dm755 "$kit/terminal/uke-blur" "$root/usr/local/bin/uke-blur"
+# Icons in the prompt, as in end-4's dots: Nerd Fonts' symbols, the exact release in sources.lock
+read -r url hash < <(awk '$1 == "nerd-fonts-symbols" { print $2, $3 }' "$kit/sources.lock")
+curl -fsSL --proto '=https' "$url" -o "$root/tmp/symbols.tar.xz"; sha256sum -c <<< "$hash  $root/tmp/symbols.tar.xz"
+mkdir -p "$root/usr/local/share/fonts/nerd-symbols"; tar xJf "$root/tmp/symbols.tar.xz" -C "$root/usr/local/share/fonts/nerd-symbols" --wildcards '*.ttf' LICENSE; rm "$root/tmp/symbols.tar.xz"
+in_root fc-cache -f /usr/local/share/fonts > /dev/null
 install -Dm755 "$kit/terminal/uke-benahi" "$root/usr/local/bin/uke-benahi"
 install -Dm644 "$kit/terminal/aocsyslabs.fish" "$root/etc/fish/conf.d/aocsyslabs.fish"
 install -Dm644 "$kit/terminal/foot.ini" "$root/etc/xdg/foot/foot.ini"

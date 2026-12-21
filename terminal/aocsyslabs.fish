@@ -37,16 +37,18 @@ function fish_prompt
     end
     set -l took $CMD_DURATION
     set_color 4B1E86; echo -n '╭─'
-    set_color ECE4F5 --background=4B1E86 --bold; echo -n ' '(prompt_pwd --full-length-dirs 2)' '; set_color normal
+    # icons from Symbols Nerd Font, as in end-4's dots: a house at home, a folder elsewhere
+    set -l where \uf07c; string match -q -- "$HOME*" $PWD; and set where \uf015
+    set_color ECE4F5 --background=4B1E86 --bold; echo -n " $where "(prompt_pwd --full-length-dirs 2)' '; set_color normal
     set -l branch (command git branch --show-current 2>/dev/null)
     if test -n "$branch"
-        set_color 18121E --background=AE3DFB --bold; echo -n " $branch"
+        set_color 18121E --background=AE3DFB --bold; echo -n " "\ue725" $branch"
         test -n "$(command git status --porcelain 2>/dev/null | head -1)"; and echo -n ' *'
         echo -n ' '; set_color normal
     end
     if set -q SSH_TTY; set_color 78D2FF; echo -n " $hostname"; end
-    if test "$took" -gt 3000; set_color FFCB6B; echo -n " "(math -s0 $took / 1000)" dtk"; end
-    if test $ok -ne 0; set_color FF6B8B; echo -n " gagal $ok"; end
+    if test "$took" -gt 3000; set_color FFCB6B; echo -n " "\uf017" "(math -s0 $took / 1000)" dtk"; end
+    if test $ok -ne 0; set_color FF6B8B; echo -n " "\uf00d" $ok"; end
     echo
     set_color 4B1E86; echo -n '╰─'
     if test $ok -eq 0; set_color AE3DFB --bold; else; set_color FF6B8B --bold; end
