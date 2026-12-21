@@ -242,6 +242,7 @@ impl Dispatch<ZwpInputMethodV1, ()> for Board {
                 if let Link::Kwin { context, serial, .. } = &mut b.link { if let Some(old) = context.replace(id) { old.destroy() } *serial = 0 }
                 // right after the hide key, this is the app asking again, not the user
                 if b.dismissed.is_some_and(|t| t.elapsed() < Duration::from_millis(800)) { return }
+                if real_keyboard() { return } // typing on a keyboard of its own: the screen stays free
                 b.show()
             }
             zwp_input_method_v1::Event::Deactivate { context: gone } => {
@@ -387,6 +388,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         registry: RegistryState::new(&globals), seats, outputs: OutputState::new(&globals, &qh), compositor: CompositorState::bind(&globals, &qh)?, shm: Shm::bind(&globals, &qh)?, qh, timers: handle.clone(),
         link, state: State::default(), keys: vec![], size: (0., 0.), scale: 2, drawn: String::new(), opt, fingers: HashMap::new(), round: 0, drag: None, started: Instant::now(), dismissed: None, has_touch: false, quit: false,
     };
+    // A keyboard plugged in while this one is up: it goes down. Asking for it by hand still brings it back.
+    let mut had = real_keyboard();
+    let _ = handle.insert_source(Timer::from_duration(Duration::from_millis(1500)), move |_, _, b: &mut Board| {
+        let has = real_keyboard();
+        if has && !had && b.surface().is_some() { b.hide() }
+        had = has;
+        TimeoutAction::ToDuration(Duration::from_millis(1500))
+    });
     let _ = fs::remove_file(control());
     let listen = UnixListener::bind(control())?;
     listen.set_nonblocking(true)?;

@@ -6,6 +6,7 @@ First release as **TuxMetal**, in two editions: **Aocsyslabs** (KDE, Hyprland an
 
 ### New
 
+- The on-screen keyboard stays down while a real keyboard (USB, Bluetooth, pogo) is connected, on KDE as on Hyprland, and goes down when one is plugged in; touch keeps working. The keyboard button still brings it up by hand. Test tool: scripts/uji-papan-ketik.py
 - Six 8-bit wallpapers (TuxMetal City, Aurora Tux, Ferris Sunset, Space Rocket, RPG Kernel Panic, Katana), listed in Pengaturan > Tampilan; their generator is in design/wallpaper-8bit
 - One on-screen keyboard in Rust for KDE and Hyprland, also on the lock screen: five layouts, Esc, Tab, Ctrl, Super, Alt, Fn and arrows; windows move up while you type.
 - Settings and AocStore in Rust, in English and Indonesian; blur strength with a live preview.
