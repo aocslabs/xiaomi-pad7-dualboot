@@ -220,12 +220,14 @@ function update(w) {
     if (!wanted(w)) { clear(w); return; }
     if (w.aocblur) return;
     w.setData(Effect.WindowForceBlurRole, true);
-    w.aocblur = set({ window: w, duration: 1, animations: [{ type: Effect.Opacity, from: level, to: level }] });
+    w.aocblur = set({ window: w, duration: 1, animations: [{ type: Effect.Opacity, from: level, to: level }], keepAlive: false });
 }
 function watch(w) { update(w); if (w.windowFullScreenChanged) w.windowFullScreenChanged.connect(function () { update(w); }); }
 read();
 effects.stackingOrder.forEach(watch);
 effects.windowAdded.connect(watch);
+// A closed window must go at once: an animation still running would keep its picture on screen.
+effects.windowClosed.connect(clear);
 effect.configChanged.connect(function () { effects.stackingOrder.forEach(clear); read(); effects.stackingOrder.forEach(update); });
 ''')
 print('ok', sum(1 for p in out.rglob('*') if p.is_file()), 'files with window buttons and blur')
