@@ -215,3 +215,15 @@ For the tablet: `backup.sh`, `gpt_split.py`, then `partition.sh`. **`partition.s
 Ready-to-use images are in the [releases](https://github.com/aocslabs/tuxmetal/releases). Only on the PC: the official ROM, the tablet backup, and the SSH keys.
 
 All of it is in the `uke-dualboot` folder on drive F on the PC: `rom/`, `backup/`, `image/`, `magisk/`, `avb/`, `keys/`, and the WSL `uke-build`.
+
+## Touch test of the apps (21 December 2026)
+
+Each app was opened alone in an off-screen KWin and touched with a simulated finger (`scripts/uji-sentuh.sh`).
+
+| Works with a finger: tap and swipe | Limits |
+|---|---|
+| Dolphin, Gwenview, Ark, KWrite, Konsole, Info Center, System Monitor, Camera, Uke Control (Qt) | |
+| Settings, AocStore (egui), Cosmic Files, Cosmic Monitor, Firefox, Alacritty, Foot, PdfCraft | Cosmic Files also selects the row a swipe starts on |
+| Bluetooth Manager (GTK 3): buttons | Its menu bar only highlights; Settings > Bluetooth covers the same |
+| RSCode: taps, through XWayland | A swipe selects text; drag the minimap to scroll (rokartur/rscode#22) |
+| | Kitty does not scroll with a finger, so Serpantinum now uses Alacritty |

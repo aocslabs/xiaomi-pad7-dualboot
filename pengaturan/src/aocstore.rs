@@ -178,6 +178,16 @@ fn cage(home: &Path, runtime: &Path, exists: impl Fn(&Path) -> bool, internet: b
     }
     a
 }
+/// Apps whose toolkit takes only a mouse on Wayland (GPUI: rokartur/rscode#22). Through XWayland a finger becomes a mouse.
+const TOUCH_VIA_X11: [&str; 1] = ["rscode"];
+/// The X server to use: the desktop's own, or one started for this app alone (Hyprland's light mode has none, to save RAM).
+fn x_server() -> Option<(String, Option<std::process::Child>)> {
+    if let Ok(d) = env::var("DISPLAY") { if Path::new(&format!("/tmp/.X11-unix/X{}", d.trim_start_matches(':'))).exists() { return Some((d, None)) } }
+    let n = (10..40).find(|n| !Path::new(&format!("/tmp/.X11-unix/X{n}")).exists())?;
+    let child = Command::new("xwayland-satellite").arg(format!(":{n}")).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().ok()?;
+    for _ in 0..300 { if Path::new(&format!("/tmp/.X11-unix/X{n}")).exists() { return Some((format!(":{n}"), Some(child))) } std::thread::sleep(Duration::from_millis(10)) }
+    let mut child = child; let _ = child.kill(); None
+}
 /// `aocstore jalan ID PROGRAM [ARGS]`: start an installed Rustyard program inside the cage.
 fn run_caged(args: &[String]) -> i32 {
     let [id, program, rest @ ..] = args else { eprintln!("aocstore jalan ID PROGRAM [ARGUMEN]"); return 64 };
@@ -193,8 +203,19 @@ fn run_caged(args: &[String]) -> i32 {
     });
     if proxy.is_some() { for _ in 0..50 { if bus.exists() { break } std::thread::sleep(Duration::from_millis(5)) } }
     let args = cage(&home, &runtime, |p| p.exists(), allowed().contains(id), gui, Some(&bus).filter(|b| b.exists()).map(PathBuf::as_path), &wayland);
+    let mut args = args;
+    let mut satellite = None;
+    if gui && TOUCH_VIA_X11.contains(&id.as_str()) {
+        if let Some((display, child)) = x_server() {
+            let socket = format!("/tmp/.X11-unix/X{}", display.trim_start_matches(':'));
+            args.extend(["--ro-bind".into(), socket.clone(), socket, "--setenv".into(), "DISPLAY".into(), display, "--unsetenv".into(), "WAYLAND_DISPLAY".into()]);
+            if let Ok(auth) = env::var("XAUTHORITY") { if Path::new(&auth).exists() { args.extend(["--ro-bind".into(), auth.clone(), auth]) } }
+            satellite = child;
+        }
+    }
     let Some(file) = program_file(&home, id, program) else { eprintln!("aocstore: {program} tidak ada"); return 127 };
     let status = Command::new("bwrap").args(args).arg("--").arg(file).args(rest).status();
+    if let Some(c) = &mut satellite { let _ = c.kill(); let _ = c.wait(); }
     if let Some(p) = &mut proxy { let _ = p.kill(); let _ = p.wait(); }
     let _ = fs::remove_file(bus);
     match status { Ok(s) => s.code().unwrap_or(128 + s.signal().unwrap_or(0)), Err(e) => { eprintln!("aocstore: {e}"); 127 } }

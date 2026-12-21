@@ -6,12 +6,17 @@
   },
   "bar": {
     "height": 48,
-    "time": { "format": "HH:mm" }
+    "time": {
+      "format": "HH:mm"
+    }
   },
   "dock": {
     "elementSize": 56
   },
   "idle": {
     "enabled": false
+  },
+  "launcher": {
+    "terminalCommand": "alacritty -e"
   }
 }
