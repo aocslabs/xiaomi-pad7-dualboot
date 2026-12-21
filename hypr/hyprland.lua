@@ -24,10 +24,7 @@ if b then
     blur, level, classes, strength = b:read("*l") or "off", tonumber(b:read("*l") or "") or 85, b:read("*l") or "", tonumber(b:read("*l") or "") or 5
     b:close()
 end
-if blur == "all" then hl.window_rule({ match = { class = ".*" }, opacity = level / 100 }) end
-if blur == "some" then
-    for c in classes:gmatch("[%w%._%-]+") do hl.window_rule({ match = { class = "(?i)" .. c:gsub("%.", "\\.") }, opacity = level / 100 }) end
-end
+-- Only backgrounds turn see-through: the apps do it themselves, terminal/uke-blur sets them up.
 
 local launcher = hl.dsp.exec_cmd("uke-shell launcher") -- Serpantinum or the fallback panel
 local keyboard = hl.dsp.exec_cmd("uke-shell keyboard")

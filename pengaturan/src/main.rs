@@ -73,7 +73,7 @@ fn own(name: &str) -> std::path::PathBuf { std::path::PathBuf::from(std::env::va
 fn parse_blur(t: &str) -> Blur {
     let mut l = t.lines();
     let mode = l.next().filter(|m| ["all", "some"].contains(m)).unwrap_or("off").to_string();
-    Blur { mode, opacity: l.next().and_then(|v| v.parse().ok()).unwrap_or(85).clamp(50, 100), apps: l.next().unwrap_or("").split(',').filter(|a| safe_class(a)).map(String::from).collect(), strength: l.next().and_then(|v| v.parse().ok()).unwrap_or(5).clamp(1, 10) }
+    Blur { mode, opacity: l.next().and_then(|v| v.parse().ok()).unwrap_or(85).clamp(40, 100), apps: l.next().unwrap_or("").split(',').filter(|a| safe_class(a)).map(String::from).collect(), strength: l.next().and_then(|v| v.parse().ok()).unwrap_or(5).clamp(1, 10) }
 }
 /// Classes go into a configuration file and a pattern: letters, digits and . _ - only.
 fn safe_class(c: &str) -> bool { !c.is_empty() && c.len() < 120 && c.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) }
@@ -116,12 +116,14 @@ fn set_buttons(theme: &str) -> Result<(), String> {
     let (library, theme) = if theme == "Breeze" { ("org.kde.breeze", "Breeze") } else { ("org.kde.kwin.aurorae", t.as_str()) };
     kwin(&[("org.kde.kdecoration2", "library", library), ("org.kde.kdecoration2", "theme", theme)])
 }
+/// Apps that ask the compositor for blur behind their background themselves.
+const BLUR_APPS: [(&str, &str); 4] = [("foot", "Foot"), ("alacritty", "Alacritty"), ("org.kde.konsole", "Konsole"), ("kitty", "Kitty")];
 fn set_blur(b: &Blur) -> Result<(), String> {
-    let (apps, opacity, on) = (b.apps.join(","), b.opacity.to_string(), if b.mode == "off" { "false" } else { "true" });
+    let (apps, opacity) = (b.apps.join(","), b.opacity.to_string());
     std::fs::create_dir_all(own("")).and_then(|_| std::fs::write(own("blur"), format!("{}\n{opacity}\n{apps}\n{}\n", b.mode, b.strength))).map_err(|e| e.to_string())?;
-    kwin(&[("Plugins", "blurEnabled", on), ("Plugins", "aocblurEnabled", on), ("Effect-aocblur", "Mode", &b.mode), ("Effect-aocblur", "Apps", &apps), ("Effect-aocblur", "Opacity", &opacity), ("Effect-blur", "BlurStrength", &(b.strength * 3 / 2).max(1).to_string())])?;
-    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE")) { let _ = attempt("qdbus-qt6", &["org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "blur"], None); }
-    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE")) { attempt("qdbus-qt6", &["org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "aocblur"], None) }
+    // The apps ask for blur themselves, so only their background goes see-through: terminal/uke-blur
+    attempt("uke-blur", &[], None)?;
+    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE")) { attempt("qdbus-qt6", &["org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "blur"], None) }
     else if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() { attempt("hyprctl", &["reload"], None) } else { Ok(()) }
 }
 
@@ -342,11 +344,11 @@ impl App {
         let mut changed = set.is_some();
         if let Some(m) = set { self.blur.mode = m }
         if self.blur.mode == "off" { if changed { let b = self.blur.clone(); self.change(&ctx, t("Mematikan blur"), move || set_blur(&b)) } return }
-        ui.label(RichText::new(t("Di Hyprland latar jendela menjadi buram. Di KDE jendela menjadi tembus pandang, dan buram hanya jika aplikasinya mendukung. Blur menambah kerja GPU.")).color(DIM).size(14.));
+        ui.label(RichText::new(t("Hanya latar aplikasi yang tembus pandang dan buram; teks dan tombol tetap tajam. Berlaku di KDE dan Hyprland untuk aplikasi yang bisa memintanya sendiri: foot, Alacritty, Konsole, dan kitty. Blur menambah kerja GPU.")).color(DIM).size(14.));
         card(ui, |ui| ui.vertical(|ui| {
-            ui.label(t("Kepekatan jendela"));
+            ui.label(t("Kepekatan latar"));
             let mut v = self.blur.opacity as f32;
-            let r = ui.add(egui::Slider::new(&mut v, 50.0..=100.).suffix("%").fixed_decimals(0));
+            let r = ui.add(egui::Slider::new(&mut v, 40.0..=100.).suffix("%").fixed_decimals(0));
             self.blur.opacity = v as u32;
             changed |= r.drag_stopped() || (r.changed() && !r.dragged());
             ui.label(t("Kekuatan blur"));
@@ -357,7 +359,7 @@ impl App {
         }));
         self.sample(ui);
         if self.blur.mode == "some" {
-            for (class, name) in self.apps.clone() {
+            for (class, name) in BLUR_APPS.map(|(c, n)| (c.to_string(), n.to_string())) {
                 let on = self.blur.apps.contains(&class);
                 if row(ui, &name, if on { "blur" } else { "" }, on) { if on { self.blur.apps.retain(|a| *a != class) } else { self.blur.apps.push(class) } changed = true }
             }

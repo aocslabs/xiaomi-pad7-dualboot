@@ -193,41 +193,4 @@ PaddingBottom=0
     put(D + 'decoration.svg', deco())
     for n, d in parts.items(): put(D + n + '.svg', buttons(d))
 
-# --- Blur behind all programs, or only the chosen ones. KWin blurs what is transparent, so the window is made so as well.
-E = 'kwin/effects/aocblur/'
-put(E + 'metadata.json', json.dumps({'KPackageStructure': 'KWin/Effect', 'KPlugin': {'Id': 'aocblur', 'Name': 'Blur Aocsyslabs', 'Description': 'Blur di belakang semua aplikasi atau yang dipilih', 'Category': 'Appearance', 'EnabledByDefault': False, 'License': 'MIT', 'Version': '1.0'}, 'X-KDE-ConfigModule': '', 'X-Plasma-API': 'javascript', 'X-Plasma-MainScript': 'code/main.js'}, indent=2))
-put(E + 'contents/config/main.xml', '''<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="">
-<entry name="Mode" type="String"><default>off</default></entry><entry name="Apps" type="String"><default></default></entry><entry name="Opacity" type="Int"><default>85</default></entry>
-</group></kcfg>
-''')
-put(E + 'contents/code/main.js', '''"use strict";
-// Mode: off | some | all. Apps: window classes separated by commas.
-var mode, apps, level;
-function read() {
-    mode = String(effect.readConfig("Mode", "off")); level = Math.max(40, Math.min(100, Number(effect.readConfig("Opacity", 85)))) / 100;
-    apps = String(effect.readConfig("Apps", "")).toLowerCase().split(",").filter(function (a) { return a.length > 0; });
-}
-function wanted(w) {
-    if (mode === "off" || !w || w.deleted || !(w.normalWindow || w.dialog) || w.fullScreen) return false;
-    return mode === "all" || String(w.windowClass).toLowerCase().split(" ").some(function (c) { return apps.indexOf(c) >= 0; });
-}
-function clear(w) {
-    if (!w || !w.aocblur) return;
-    w.setData(Effect.WindowForceBlurRole, null); cancel(w.aocblur); delete w.aocblur;
-}
-function update(w) {
-    if (!wanted(w)) { clear(w); return; }
-    if (w.aocblur) return;
-    w.setData(Effect.WindowForceBlurRole, true);
-    w.aocblur = set({ window: w, duration: 1, animations: [{ type: Effect.Opacity, from: level, to: level }], keepAlive: false });
-}
-function watch(w) { update(w); if (w.windowFullScreenChanged) w.windowFullScreenChanged.connect(function () { update(w); }); }
-read();
-effects.stackingOrder.forEach(watch);
-effects.windowAdded.connect(watch);
-// A closed window must go at once: an animation still running would keep its picture on screen.
-effects.windowClosed.connect(clear);
-effect.configChanged.connect(function () { effects.stackingOrder.forEach(clear); read(); effects.stackingOrder.forEach(update); });
-''')
-print('ok', sum(1 for p in out.rglob('*') if p.is_file()), 'files with window buttons and blur')
+print('ok', sum(1 for p in out.rglob('*') if p.is_file()), 'files with window buttons')

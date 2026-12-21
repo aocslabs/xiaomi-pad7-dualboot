@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Keep the battery and its percentage always visible in the top bar. Plasma otherwise tucks it behind
+# the arrow of the system tray. Runs while plasmashell is stopped: it writes its own copy back on exit.
+set -eu
+f=${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc
+[[ -f $f ]] || exit 0
+# The group that holds "plugin=$1", as written in the file: [Containments][251][Applets][256]...
+group_of() { awk -v p="plugin=$1" '/^\[.*\]$/ { g = $0 } $0 == p { print g; exit }' "$f"; }
+# kwriteconfig6 wants each part as its own --group
+args() { sed 's/^\[//; s/\]$//' <<< "$1" | awk -F'\\]\\[' '{ for (i = 1; i <= NF; i++) printf "--group\n%s\n", $i }'; }
+tray=$(group_of org.kde.plasma.systemtray)
+[[ -n $tray ]] || { echo "uke-kde-baterai: no system tray" >&2; exit 0; }
+mapfile -t t < <(args "$tray")
+shown=$(kreadconfig6 --file "$f" "${t[@]}" --group General --key shownItems)
+[[ ,$shown, == *,org.kde.plasma.battery,* ]] || kwriteconfig6 --file "$f" "${t[@]}" --group General --key shownItems "${shown:+$shown,}org.kde.plasma.battery"
+bat=$(group_of org.kde.plasma.battery)
+if [[ -n $bat ]]; then mapfile -t b < <(args "$bat"); kwriteconfig6 --file "$f" "${b[@]}" --group Configuration --group General --key showPercentage true; fi
+echo "uke-kde-baterai: $tray ${bat:+, $bat}"

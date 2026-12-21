@@ -73,7 +73,7 @@ desktops().forEach(function (d) {
     w.currentConfigGroup = ["Sensors"]; w.writeConfig("highPrioritySensorIds", JSON.stringify(all));
     all.forEach(function (id, i) { w.currentConfigGroup = ["SensorColors"]; w.writeConfig(id, tints[i]); w.currentConfigGroup = ["SensorLabels"]; w.writeConfig(id, names[i]); });
 });'
-sleep 1; systemctl --user restart plasma-plasmashell
+sleep 1; systemctl --user stop plasma-plasmashell; uke-kde-baterai; systemctl --user start plasma-plasmashell
 # Memory: KDE has its own Bluetooth tray (bluedevil), and the update notifier keeps PackageKit (~170 MB) alive.
 # Blueman still starts in Hyprland; updates are still available from Discover.
 mkdir -p ~/.config/autostart
