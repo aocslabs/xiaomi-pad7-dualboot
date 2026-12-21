@@ -7,6 +7,9 @@
 - Serpantinum 2.7.4 sebagai shell desktop, dipasang langsung ke image tanpa installer. `serpantinum-core`, `-gamma`, `-audio`, dan `matugen` 4 dikompilasi untuk ARM64 dari commit yang dikunci di `sources.lock`.
 - Pengaturan awal tablet untuk Serpantinum: bahasa Indonesia, ukuran sentuh lebih besar, telemetri dan pembaruan otomatis mati.
 - `uke-shell` menyalakan Serpantinum, atau panel cadangan bila Serpantinum gagal.
+- `uke-app` menjalankan aplikasi Electron/Chromium (VS Code, Chrome, dan lain-lain) di Wayland dengan dukungan sentuh dan keyboard layar, di KDE maupun Hyprland. `uke-app fix` mencari mode yang berhasil kalau aplikasi macet.
+- `apps/install.sh` memasang `uke-app` dan optimasi aplikasi langsung di tablet yang sudah berjalan, tanpa flash ulang.
+- KDE: pengindeks berkas Baloo dan notifikasi pembaruan Discover dimatikan.
 - `uke-cek` memeriksa CPU, GPU, RAM, layar, sentuh, kamera, Wi-Fi, Bluetooth, audio, baterai, dan Serpantinum di tablet dalam satu perintah.
 
 ### Diubah

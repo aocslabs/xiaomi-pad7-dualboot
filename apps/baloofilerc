@@ -1,0 +1,4 @@
+# KDE file indexing off: on this tablet it costs CPU and battery, and the SK hynix UFS
+# should see as few writes as possible (issue #12). Users can turn it on in System Settings.
+[Basic Settings]
+Indexing-Enabled=false

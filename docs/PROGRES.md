@@ -136,6 +136,19 @@ flowchart LR
 
 </details>
 
+## Aplikasi macet atau tidak bisa diklik
+
+Berlaku di KDE dan Hyprland. Kalau tablet sudah terpasang, tidak perlu flash ulang:
+
+```sh
+git clone https://github.com/aocslabs/xiaomi-pad7-dualboot && cd xiaomi-pad7-dualboot
+sudo bash apps/install.sh
+uke-app list
+uke-app fix code
+```
+
+Ganti `code` dengan nama dari `uke-app list`. `fix` membuka aplikasinya dalam beberapa mode dan bertanya mana yang bisa disentuh dan lancar. Kalau tidak ada yang berhasil, kirim isi `~/.local/state/uke-app/code.log`.
+
 ## Belum pasti
 
 - Layar sentuh mungkin butuh data acuan di `/var/lib/uke-touch/reference.bin`. Siapkan mouse atau keyboard USB-C.

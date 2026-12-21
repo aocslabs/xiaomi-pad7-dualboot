@@ -18,6 +18,7 @@ local keyboard = hl.dsp.exec_cmd("qs -c uke-keyboard ipc call keyboard toggle")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
+    hl.exec_cmd("uke-app enable --quiet") -- Electron/Chromium menu entries, see apps/
     hl.exec_cmd("uke-shell")
     hl.exec_cmd("qs -c uke-keyboard")
     hl.exec_cmd("uke-rotate")

@@ -71,6 +71,19 @@ Pengaturan awal tablet: bahasa Indonesia, bar 48 px, ikon dock 56 px, jam tanpa 
 
 Belum ikut di ARM64: `satty` (edit tangkapan layar), `gpu-screen-recorder` (rekam layar), dan `ski` (pemilih berkas). Fedora atau pembuatnya belum menyediakan versi ARM64.
 
+## Aplikasi (KDE dan Hyprland)
+
+| Bagian | Isi |
+|---|---|
+| `uke-app` | Menjalankan aplikasi Electron/Chromium (VS Code, Chrome, Chromium, Discord, Obsidian, dan lain-lain) dengan flag yang cocok untuk tablet. Entri menunya disalin ke `~/.local/share/applications` dengan `Exec` lewat `uke-app run` |
+| Mode bawaan `wayland` | `--ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=3`: tajam di skala 2, sentuhan langsung, keyboard layar bisa mengetik |
+| `uke-app fix ID` | Mencoba `wayland`, `wayland-nogpu`, `x11`, `x11-nogpu`, lalu `asli` satu per satu, bertanya di layar, dan menyimpan mode yang berhasil di `~/.config/uke/apps.conf` |
+| Log | `~/.local/state/uke-app/ID.log`, satu per aplikasi |
+| Lingkungan | `/etc/environment.d/90-uke.conf`: Wayland dulu untuk Electron lama, Firefox, SDL, dan Java |
+| KDE | Pengindeks berkas Baloo mati (CPU, baterai, dan tulisan ke UFS SK hynix). Notifikasi pembaruan Discover mati |
+
+Entri menu diperbarui otomatis saat login, di KDE lewat autostart dan di Hyprland lewat `hyprland.lua`. Jadi aplikasi yang dipasang belakangan ikut diatur. Entri menu buatan pengguna sendiri tidak diubah.
+
 ## Desain antarmuka panel cadangan
 
 | Elemen | Nilai |
@@ -99,4 +112,5 @@ Hyprland 0.57 memakai konfigurasi **Lua**, jadi contoh `hyprland.conf` lama tida
 | Quickshell dari COPR, bukan Fedora | Serpantinum butuh 0.3 ke atas, Fedora baru punya 0.2.1. Skrip berhenti kalau versinya kurang |
 | Uke Keyboard dari uke-linux tidak dipakai | Hanya untuk KDE (KWin), tidak jalan di Hyprland |
 | Tidak ada kunci otomatis | Layar kunci Serpantinum dan hyprlock belum punya keyboard layar ([#25](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/25)). Tombol power hanya mematikan layar |
+| Aplikasi Electron lewat `uke-app`, bukan flag global | Satu aplikasi yang bermasalah bisa diberi mode sendiri tanpa mengubah yang lain. Electron di tablet ARM64 dengan Freedreno belum teruji luas |
 | Tidak ada tidur otomatis | Bangun dari tidur belum terbukti ([#20](https://github.com/aocslabs/xiaomi-pad7-dualboot/issues/20)) |

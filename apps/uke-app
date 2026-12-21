@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Run Electron and Chromium apps (VS Code, Chrome, Chromium, Discord, Obsidian...) in a mode
+# that works on the Pad 7, in KDE and in Hyprland alike, and find one when an app misbehaves.
+#
+#   uke-app enable [ID...]   menu entries of these apps (default: all found) go through uke-app
+#   uke-app list             apps found, with their mode
+#   uke-app fix ID           try every mode, ask which one works, remember it
+#   uke-app set ID MODE      choose a mode by hand; uke-app reset ID goes back to the default
+#   uke-app run ID -- CMD    what the menu entries call; output goes to ~/.local/state/uke-app/ID.log
+#
+# Modes: wayland (default: sharp, touch and on-screen keyboard work), wayland-nogpu,
+#        x11, x11-nogpu, asli (the app's own flags, untouched).
+# ID is the menu entry's file name without .desktop, e.g. code or com.visualstudio.code.
+set -u
+modes=(wayland wayland-nogpu x11 x11-nogpu asli)
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/uke/apps.conf
+state=${XDG_STATE_HOME:-$HOME/.local/state}/uke-app
+apps_out=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+system_cfg=/etc/uke/apps.conf
+mark="X-Uke-App=1"
+# Flatpak ids of Chromium-based apps; native ones are recognised by their files.
+# Program names of native Chromium/Electron apps started through wrapper scripts.
+names_known=" chromium chromium-browser google-chrome google-chrome-stable brave brave-browser microsoft-edge microsoft-edge-stable code code-insiders code-oss codium vscodium cursor discord obsidian slack signal-desktop element-desktop "
+flatpak_known=" com.visualstudio.code com.vscodium.codium com.google.Chrome org.chromium.Chromium com.brave.Browser com.microsoft.Edge com.discordapp.Discord md.obsidian.Obsidian com.slack.Slack org.signal.Signal "
+
+say() { printf '%s\n' "$*" >&2; }
+
+# Search path for menu entries, user entries first, without our own overrides.
+data_dirs() {
+    local IFS=:
+    for d in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} /var/lib/flatpak/exports/share "$HOME/.local/share/flatpak/exports/share"; do
+        [[ -d $d/applications ]] && echo "$d/applications"
+    done
+}
+
+# Original menu entry for ID (never one of our overrides).
+source_entry() {
+    local d
+    if [[ -f $apps_out/$1.desktop ]] && ! grep -qx "$mark" "$apps_out/$1.desktop"; then echo "$apps_out/$1.desktop"; return; fi
+    while read -r d; do [[ -f $d/$1.desktop ]] && { echo "$d/$1.desktop"; return; }; done < <(data_dirs)
+    return 1
+}
+
+main_exec() { awk -F= '/^\[Desktop Entry\]/ { m = 1; next } /^\[/ { m = 0 } m && /^Exec=/ { sub(/^Exec=/, ""); print; exit }' "$1"; }
+
+# Is this entry a Chromium/Electron app? Flatpak by id, native by the files next to the binary.
+is_chromium() {
+    local id=$1 exec prog real dir
+    exec=$(main_exec "$2")
+    read -r prog _ <<< "$exec"
+    prog=${prog//\"/}
+    if [[ $(basename "$prog") == flatpak ]]; then [[ $flatpak_known == *" $id "* ]]; return; fi
+    [[ $names_known == *" $(basename "$prog") "* ]] && return 0
+    real=$(command -v "$prog" 2> /dev/null) || return 1
+    real=$(realpath "$real" 2> /dev/null) || return 1
+    for dir in "$(dirname "$real")" "$(dirname "$(dirname "$real")")"; do
+        [[ -e $dir/resources/app.asar || -e $dir/resources/app/package.json || -e $dir/chrome_100_percent.pak || -e $dir/v8_context_snapshot.bin ]] && return 0
+    done
+    return 1
+}
+
+mode_of() {
+    local m
+    m=$(awk -F= -v id="$1" '$1 == id { m = $2 } END { print m }' "$system_cfg" "$cfg" 2> /dev/null)
+    echo "${m:-wayland}"
+}
+
+set_mode() {
+    mkdir -p "$(dirname "$cfg")"
+    touch "$cfg"
+    grep -v "^$1=" "$cfg" > "$cfg.tmp"
+    if [[ -n ${2-} ]]; then echo "$1=$2" >> "$cfg.tmp"; fi
+    mv "$cfg.tmp" "$cfg"
+}
+
+flags_for() {
+    case $1 in
+        wayland) echo "--ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=3" ;;
+        wayland-nogpu) echo "--ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=3 --disable-gpu" ;;
+        x11) echo "--ozone-platform=x11" ;;
+        x11-nogpu) echo "--ozone-platform=x11 --disable-gpu" ;;
+        *) echo "" ;;
+    esac
+}
+
+# Put the flags right after the program, or after the app id for `flatpak run`.
+inject() {
+    local -a flags=() out=()
+    read -r -a flags <<< "$1"; shift
+    if [[ $(basename "$1") == flatpak ]]; then
+        local placed=0 seen_run=0 a
+        for a in "$@"; do
+            out+=("$a")
+            if ((placed == 0)); then
+                [[ $a == run ]] && { seen_run=1; continue; }
+                if ((seen_run)) && [[ $a != -* ]]; then out+=("${flags[@]}"); placed=1; fi
+            fi
+        done
+    else
+        out=("$1" "${flags[@]}" "${@:2}")
+    fi
+    printf '%s\0' "${out[@]}"
+}
+
+cmd_run() {
+    local id=$1; shift
+    [[ ${1-} == -- ]] && shift
+    (($#)) || { say "uke-app run: tidak ada perintah"; exit 2; }
+    local mode; mode=$(mode_of "$id")
+    mkdir -p "$state"
+    [[ -f $state/$id.log ]] && mv -f "$state/$id.log" "$state/$id.log.1"
+    local -a argv=()
+    while IFS= read -r -d '' a; do argv+=("$a"); done < <(inject "$(flags_for "$mode")" "$@")
+    echo "# $(date -Is) mode=$mode ${XDG_CURRENT_DESKTOP:-?} ${XDG_SESSION_TYPE:-?}: ${argv[*]}" > "$state/$id.log"
+    exec "${argv[@]}" >> "$state/$id.log" 2>&1
+}
+
+# User-level copy of the entry with every Exec routed through uke-app.
+cmd_enable_one() {
+    local id=$1 src=$2 tmp
+    mkdir -p "$apps_out"
+    tmp=$(mktemp "$apps_out/.uke-app.XXXXXX")
+    awk -v id="$id" -v mark="$mark" '
+        /^Exec=/ { sub(/^Exec=/, ""); print "Exec=uke-app run " id " -- " $0; next }
+        /^DBusActivatable=/ { print "DBusActivatable=false"; next }
+        { print }
+        /^\[Desktop Entry\]/ { print mark }
+    ' "$src" > "$tmp" && mv "$tmp" "$apps_out/$id.desktop"
+}
+
+all_ids() {
+    local d f
+    while read -r d; do for f in "$d"/*.desktop; do [[ -f $f ]] && basename "$f" .desktop; done; done < <(data_dirs) | sort -u
+}
+
+cmd_enable() {
+    local quiet=0 id src n=0
+    [[ ${1-} == --quiet ]] && { quiet=1; shift; }
+    local -a ids=("$@")
+    ((${#ids[@]})) || mapfile -t ids < <(all_ids)
+    for id in "${ids[@]}"; do
+        if [[ -f $apps_out/$id.desktop ]] && ! grep -qx "$mark" "$apps_out/$id.desktop"; then
+            ((quiet)) || say "$id: entri menu buatan sendiri di $apps_out, tidak diubah"; continue
+        fi
+        src=$(source_entry "$id") || { ((quiet)) || say "$id: tidak ada entri menu"; continue; }
+        is_chromium "$id" "$src" || { (($# && !quiet)) && say "$id: bukan aplikasi Electron/Chromium, dilewati"; continue; }
+        cmd_enable_one "$id" "$src"; n=$((n + 1))
+        ((quiet)) || say "$id: lewat uke-app, mode $(mode_of "$id")"
+    done
+    # Entries whose app was removed.
+    for f in "$apps_out"/*.desktop; do
+        [[ -f $f ]] && grep -qx "$mark" "$f" || continue
+        source_entry "$(basename "$f" .desktop)" > /dev/null || rm -f "$f"
+    done
+    command -v update-desktop-database > /dev/null && update-desktop-database "$apps_out" 2> /dev/null
+    ((quiet)) || say "$n aplikasi diatur"
+}
+
+cmd_list() {
+    local f id
+    for f in "$apps_out"/*.desktop; do
+        [[ -f $f ]] && grep -qx "$mark" "$f" || continue
+        id=$(basename "$f" .desktop)
+        printf '%-32s %-14s %s\n' "$id" "$(mode_of "$id")" "$(grep -m1 '^Name=' "$f" | cut -d= -f2-)"
+    done
+}
+
+ask() {
+    if [[ -n ${UKE_APP_ANSWER-} ]]; then [[ $UKE_APP_ANSWER == "$2" ]]; return; fi # for tests
+    if command -v kdialog > /dev/null; then kdialog --title uke-app --yesno "$1"; return; fi
+    if command -v zenity > /dev/null; then zenity --question --title uke-app --text "$1"; return; fi
+    local r; read -r -p "$1 [y/N] " r; [[ $r == [yY]* ]]
+}
+
+cmd_fix() {
+    local id=$1 src exec m pid
+    src=$(source_entry "$id") || { say "$id: tidak ada entri menu"; exit 1; }
+    exec=$(main_exec "$src" | sed -E 's/ ?%[fFuUdDnNickvm]//g')
+    cmd_enable_one "$id" "$src"
+    for m in "${modes[@]}"; do
+        say "Mencoba $id dengan mode $m..."
+        set_mode "$id" "$m"
+        # shellcheck disable=SC2086 # Exec lines are word-split by design.
+        setsid "$0" run "$id" -- $exec & pid=$!
+        sleep "${UKE_APP_WAIT:-8}"
+        if ask "Mode $m: apakah $id terbuka, bisa disentuh dan diklik, dan lancar?" "$m"; then
+            say "$id memakai mode $m. Log: $state/$id.log"
+            return 0
+        fi
+        kill -TERM -- "-$pid" 2> /dev/null; sleep 2; kill -KILL -- "-$pid" 2> /dev/null
+    done
+    set_mode "$id" ""
+    say "Tidak ada mode yang berhasil. Kirim isi $state/$id.log dan $state/$id.log.1 untuk dicek."
+    return 1
+}
+
+case ${1-} in
+    run) shift; cmd_run "$@" ;;
+    enable) shift; cmd_enable "$@" ;;
+    list) cmd_list ;;
+    fix) [[ -n ${2-} ]] || { say "pakai: uke-app fix ID (lihat uke-app list)"; exit 2; }; cmd_fix "$2" ;;
+    set) [[ " ${modes[*]} " == *" ${3-} "* ]] || { say "mode: ${modes[*]}"; exit 2; }; set_mode "$2" "$3"; cmd_enable "$2" ;;
+    reset) set_mode "${2:?ID}" ""; say "$2 kembali ke mode $(mode_of "$2")" ;;
+    *) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

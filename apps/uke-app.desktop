@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=uke-app
+Comment=Route Electron and Chromium apps through uke-app
+Exec=uke-app enable --quiet
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1

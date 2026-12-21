@@ -91,6 +91,7 @@ Belum ada image siap pakai untuk umum. Untuk membangun sendiri, ikuti [Membangun
 | `bootmenu/` | Menu Android/Linux (DRM + cairo + evdev) dan `uke-slot` untuk pindah slot |
 | `android-module/` | Modul Magisk yang mengaktifkan lagi slot B setelah Android menyala |
 | `serpantinum/` | Skrip build dan pengaturan awal Serpantinum untuk tablet |
+| `apps/` | `uke-app` untuk aplikasi Electron/Chromium, serta optimasi aplikasi di KDE dan Hyprland |
 | `hypr/`, `quickshell/` | Hyprland, keyboard layar, panel cadangan, rotasi, tombol power |
 | `devlink/` | Jalur USB sementara (serial + SSH) untuk penyiapan. **Wajib dilepas setelah selesai** |
 | `scripts/` | Build, root, cadangan, partisi, pembuatan image |

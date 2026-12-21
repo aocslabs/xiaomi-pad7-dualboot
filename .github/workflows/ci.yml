@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
-        run: shellcheck -S warning scripts/*.sh bootmenu/build.sh serpantinum/build.sh hypr/uke-* devlink/uke-devlink
+        run: shellcheck -S warning scripts/*.sh bootmenu/build.sh serpantinum/build.sh hypr/uke-* devlink/uke-devlink apps/uke-app apps/install.sh
       - name: Skrip modul Android (sh)
         run: shellcheck -S warning -s sh -e SC2034 android-module/*.sh
       - name: Python
