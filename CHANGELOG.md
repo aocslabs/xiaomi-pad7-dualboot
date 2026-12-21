@@ -17,7 +17,7 @@ First release as **TuxMetal**, in two editions: **Aocsyslabs** (KDE, Hyprland an
 
 ### Fixed
 
-- RSCode can be used with a finger (through XWayland); Serpantinum uses Alacritty, which scrolls by finger, instead of kitty.
+- RSCode can be used with a finger (through XWayland); foot is the terminal everywhere (KDE dock, KDE default, Serpantinum), like end-4's dots; it scrolls by finger, unlike kitty.
 - Closed windows no longer stay on screen as transparent ghosts on KDE.
 - Rustyard was missing from the image, so AocStore's Rustyard catalogue was empty.
 

@@ -42,8 +42,8 @@ if command -v serpantinumd > /dev/null; then
         wp=$HOME/Pictures/Wallpapers
         mkdir -p "$s" "$wp"
         cp -n /usr/share/serpantinum/src/assets/wallpapers/* "$wp/" 2> /dev/null
-        # Kitty cannot be scrolled with a finger; Alacritty can.
-        jq -s --arg wp "$wp" '.[0] * .[1] * {wallpaperDir: $wp} | .dock.apps |= map(if .desktop_id == "kitty" then {name: "Alacritty", desktop_id: "Alacritty", icon: "Alacritty"} else . end)' "$template" "$defaults" > "$s/settings.json.tmp" &&
+        # foot, like end-4's dots; kitty cannot be scrolled with a finger.
+        jq -s --arg wp "$wp" '.[0] * .[1] * {wallpaperDir: $wp} | .dock.apps |= map(if .desktop_id == "kitty" then {name: "Foot", desktop_id: "foot", icon: "foot"} else . end)' "$template" "$defaults" > "$s/settings.json.tmp" &&
             mv "$s/settings.json.tmp" "$s/settings.json"
     fi
     start=$SECONDS

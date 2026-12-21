@@ -17,6 +17,6 @@
     "enabled": false
   },
   "launcher": {
-    "terminalCommand": "alacritty -e"
+    "terminalCommand": "foot"
   }
 }

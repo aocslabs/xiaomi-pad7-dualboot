@@ -17,7 +17,8 @@ kwriteconfig6 --file kdeglobals --group General --key AccentColor 174,61,251
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Aocsyslabs
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
 kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.aocsyslabs.desktop
-kwriteconfig6 --file kdeglobals --group General --key TerminalApplication alacritty
+kwriteconfig6 --file kdeglobals --group General --key TerminalApplication foot
+kwriteconfig6 --file kdeglobals --group General --key TerminalService foot.desktop
 kwriteconfig6 --file kdeglobals --group General --key TerminalService Alacritty.desktop
 if [[ -d $share/cosmic ]]; then mkdir -p "$cfg/cosmic"; cp -r "$share"/cosmic/. "$cfg/cosmic/"; fi      # same colours for the Rust apps
 kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
@@ -61,7 +62,7 @@ clock.writeConfig("autoFontAndSize", false); clock.writeConfig("fontSize", 12); 
 top.addWidget("org.kde.plasma.panelspacer"); top.addWidget("org.kde.plasma.systemtray");
 var dock = new Panel; dock.location = "bottom"; dock.height = 84; dock.lengthMode = "fit"; dock.alignment = "center"; dock.floating = true; dock.hiding = "dodgewindows";
 var tasks = dock.addWidget("org.kde.plasma.icontasks"); tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:org.mozilla.firefox.desktop", "applications:Alacritty.desktop", "applications:aocstore.desktop", "applications:uke-pengaturan.desktop"]);
+tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:org.mozilla.firefox.desktop", "applications:foot.desktop", "applications:aocstore.desktop", "applications:uke-pengaturan.desktop"]);
 tasks.writeConfig("iconSpacing", 1);
 desktops().forEach(function (d) {
     var c = d.addWidget("org.kde.plasma.digitalclock", 10, 850, 270, 190); c.currentConfigGroup = ["Appearance"];
