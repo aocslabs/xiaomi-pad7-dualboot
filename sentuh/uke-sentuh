@@ -1,0 +1,161 @@
+#!/usr/bin/python3
+"""Every app usable with a finger, wherever it was installed from.
+
+Most toolkits handle a touchscreen on Wayland themselves (Qt, GTK, Electron, SDL, Firefox, winit, iced).
+Some do not: GPUI (Zed, RSCode) and GLFW (kitty, many games). Those are started through XWayland,
+where a finger becomes a mouse (uke-x11). This decides which ones, and keeps it so after every install.
+
+  uke-sentuh jenis FILE...      native or x11, for programs or app folders
+  uke-sentuh scan [--sistem]    check the apps and switch those that need it (--sistem: as root, for all users)
+  uke-sentuh daftar             every app with its verdict
+  uke-sentuh pakai ID | lepas ID   force XWayland on or off for one app (its .desktop name without .desktop)
+"""
+import configparser, hashlib, json, os, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+HOME = Path.home()
+SYSTEM = os.geteuid() == 0 and '--sistem' in sys.argv
+CACHE = Path('/var/cache/uke-sentuh' if SYSTEM else HOME / '.cache/uke-sentuh')
+CHOICE = HOME / '.config/aocsyslabs/sentuh.json'          # the user's own on/off per app
+SOURCES = [Path('/usr/share/applications')] if SYSTEM else [HOME / '.local/share/applications']
+OUT = Path('/usr/local/share/applications') if SYSTEM else HOME / '.local/share/applications'
+MARK = 'X-Uke-Sentuh'
+# Byte patterns of toolkits that leave touch unanswered on Wayland
+NO_TOUCH = {b'gpui::': 'GPUI', b'gpui/src/': 'GPUI', b'_glfwPlatform': 'GLFW', b'glfwCreateWindow': 'GLFW', b'GLFW_': 'GLFW'}
+# Toolkits that answer it themselves: these win when both show up
+TOUCH = [b'libQt6Gui', b'libQt5Gui', b'libgtk-3.so', b'libgtk-4.so', b'libSDL2', b'libSDL3', b'libwebkit2gtk', b'libwebkitgtk', b'libelectron', b'libxul.so']
+LIMIT = 400 << 20                                          # bytes read per app at most
+
+
+def files_of(path):
+    """The program and what belongs to it: its package's libraries, or its own folder (AppImage, tarball)."""
+    p = Path(path)
+    if p.is_dir(): return [f for f in p.rglob('*') if f.is_file() and not f.is_symlink()]
+    out = [p]
+    rpm = subprocess.run(['rpm', '-qf', '--qf', '%{NAME}\n', str(p)], capture_output=True, text=True)
+    if rpm.returncode == 0:
+        own = subprocess.run(['rpm', '-ql', rpm.stdout.split()[0]], capture_output=True, text=True).stdout.split()
+        out += [Path(f) for f in own if f.endswith('.so') or '.so.' in f.rsplit('/', 1)[-1]]
+    elif p.parent.name in ('bin', 'usr') or str(p).startswith('/usr/'): pass
+    else: out += [f for f in p.parent.rglob('*.so*') if f.is_file()][:200]
+    return [f for f in out if f.is_file()]
+
+
+def verdict(path):
+    """('native' | 'x11', reason). Unknown means native: never make a working app worse."""
+    if str(path).startswith('flatpak:'):
+        place = subprocess.run(['flatpak', 'info', '--show-location', path[8:]], capture_output=True, text=True).stdout.strip()
+        return verdict(Path(place) / 'files') if place else ('native', 'not found')
+    real = Path(path).resolve()
+    if not real.exists(): return 'native', 'not found'
+    key = hashlib.sha1(f'{real}:{real.stat().st_mtime_ns}:{real.stat().st_size}'.encode()).hexdigest()
+    cached = CACHE / key
+    if cached.exists(): return tuple(cached.read_text().split('\t', 1))
+    found, native, budget = None, False, LIMIT
+    for f in files_of(real):
+        try:
+            if f.stat().st_size > budget: continue
+            budget -= f.stat().st_size; data = f.read_bytes()
+        except OSError: continue
+        if data[:4] != b'\x7fELF': continue
+        native = native or any(t in data for t in TOUCH)
+        found = 'GPUI' if found == 'GPUI' else next((n for k, n in NO_TOUCH.items() if k in data), found)
+    # GPUI draws the whole window itself, even next to a WebKit view; GLFW only matters without Qt or GTK
+    need = found == 'GPUI' or (found == 'GLFW' and not native)
+    result = ('x11', f'{found} has no touch support on Wayland') if need else ('native', 'its toolkit handles touch')
+    CACHE.mkdir(parents=True, exist_ok=True); cached.write_text('\t'.join(result))
+    return result
+
+
+def entry(path):
+    c = configparser.RawConfigParser(interpolation=None, strict=False); c.optionxform = str
+    try: c.read(path, encoding='utf-8')
+    except (configparser.Error, UnicodeDecodeError): return None
+    return c if c.has_section('Desktop Entry') else None
+
+
+def program(exec_line):
+    """The file an Exec= line starts, past env assignments and wrappers."""
+    try: words = shlex.split(exec_line)
+    except ValueError: return None
+    while words and (words[0] == 'env' or re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', words[0])): words.pop(0)
+    if words and (words[0] in ('uke-x11', 'aocstore') or '/aocstore/bin/' in words[0]): return None  # ours, or caged by AocStore, which asks uke-sentuh itself
+    if words[:2] == ['flatpak', 'run']:
+        app = next((w for w in words[2:] if not w.startswith('-') and '.' in w), None)
+        return f'flatpak:{app}' if app else None
+    if not words: return None
+    return shutil.which(words[0]) or (words[0] if os.path.isabs(words[0]) else None)
+
+
+def choices():
+    try: return json.loads(CHOICE.read_text())
+    except (OSError, ValueError): return {}
+
+
+def scan(report=False):
+    want = {} if SYSTEM else choices()
+    rows = []
+    # A user also sees the system's apps, read-only: they change them with pakai/lepas.
+    seen = set()
+    for src in SOURCES + ([] if SYSTEM else [Path('/usr/local/share/applications'), Path('/usr/share/applications')]):
+        mine = src in SOURCES
+        for f in sorted(src.glob('*.desktop')):
+            if f.name in seen: continue
+            seen.add(f.name)
+            c = entry(f)
+            if not c: continue
+            d = c['Desktop Entry']
+            ours = d.get(MARK) == '1'
+            line = d.get('X-Uke-Asli') if ours else d.get('Exec')
+            if not line or d.get('NoDisplay') == 'true' and not ours: continue
+            prog = program(line)
+            if not prog: continue
+            v, why = verdict(prog)
+            name = f.stem
+            if name in want: v, why = ('x11' if want[name] else 'native'), 'chosen by you'
+            rows.append((name, v, why, d.get('Name', name)))
+            if not mine: continue
+            target = OUT / f.name if SYSTEM else f
+            if prog.startswith('flatpak:'):  # Flatpak keeps its own launcher: switch the app's sockets instead
+                on = v == 'x11'; flat = ['flatpak', 'override'] + ([] if SYSTEM else ['--user'])
+                subprocess.run(flat + (['--nosocket=wayland', '--socket=x11'] if on else ['--socket=wayland']) + [prog[8:]], capture_output=True)
+                continue
+            if v == 'x11' and not ours:
+                c2 = entry(f); e = c2['Desktop Entry']
+                e['X-Uke-Asli'] = line; e['Exec'] = 'uke-x11 ' + line; e[MARK] = '1'
+                if e.get('TryExec'): del e['TryExec']
+                tmp = target.with_suffix('.tmp'); target.parent.mkdir(parents=True, exist_ok=True)
+                with open(tmp, 'w', encoding='utf-8') as out: c2.write(out, space_around_delimiters=False)
+                tmp.replace(target)
+            elif v == 'native' and ours:
+                if SYSTEM: target.unlink(missing_ok=True)
+                else:
+                    c2 = entry(f); e = c2['Desktop Entry']; e['Exec'] = line; del e['X-Uke-Asli']; del e[MARK]
+                    with open(f, 'w', encoding='utf-8') as out: c2.write(out, space_around_delimiters=False)
+    if SYSTEM:  # overrides whose app is gone
+        for f in OUT.glob('*.desktop'):
+            c = entry(f)
+            if c and c['Desktop Entry'].get(MARK) == '1' and not (Path('/usr/share/applications') / f.name).exists(): f.unlink()
+    if report:
+        for n, v, why, label in rows: print(n, v, why, label, sep='\t') if '--tsv' in sys.argv else print(f'{"XWayland" if v == "x11" else "langsung":9} {n:45} {why}')
+    return rows
+
+
+def main(a):
+    if not a or a[0] in ('-h', '--help'): print(__doc__); return 0
+    if a[0] == 'jenis':
+        for p in a[1:]: print(p, *verdict(p), sep='\t')
+        return 0
+    if a[0] == 'scan': scan(); return 0
+    if a[0] == 'daftar': scan(report=True); return 0
+    if a[0] in ('pakai', 'lepas') and len(a) == 2 and re.fullmatch(r'[\w.+-]+', a[1]):
+        c = choices(); c[a[1]] = a[0] == 'pakai'
+        CHOICE.parent.mkdir(parents=True, exist_ok=True); CHOICE.write_text(json.dumps(c, indent=1))
+        # a system app gets its user override here, next to the user's own .desktop files
+        src = Path('/usr/share/applications') / f'{a[1]}.desktop'; mine = HOME / '.local/share/applications' / f'{a[1]}.desktop'
+        if src.exists() and not mine.exists(): mine.parent.mkdir(parents=True, exist_ok=True); shutil.copy(src, mine)
+        scan(); return 0
+    print(__doc__, file=sys.stderr); return 64
+
+
+if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

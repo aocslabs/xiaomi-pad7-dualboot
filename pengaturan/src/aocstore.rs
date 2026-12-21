@@ -180,6 +180,8 @@ fn cage(home: &Path, runtime: &Path, exists: impl Fn(&Path) -> bool, internet: b
 }
 /// Apps whose toolkit takes only a mouse on Wayland (GPUI: rokartur/rscode#22). Through XWayland a finger becomes a mouse.
 const TOUCH_VIA_X11: [&str; 1] = ["rscode"];
+/// Written by `aocstore rapikan` from uke-sentuh's verdict, one app id per line.
+fn needs_x11(home: &Path, id: &str) -> bool { fs::read_to_string(home.join(".local/share/aocstore/x11")).unwrap_or_default().lines().any(|l| l == id) }
 /// The X server to use: the desktop's own, or one started for this app alone (Hyprland's light mode has none, to save RAM).
 fn x_server() -> Option<(String, Option<std::process::Child>)> {
     if let Ok(d) = env::var("DISPLAY") { if Path::new(&format!("/tmp/.X11-unix/X{}", d.trim_start_matches(':'))).exists() { return Some((d, None)) } }
@@ -205,7 +207,7 @@ fn run_caged(args: &[String]) -> i32 {
     let args = cage(&home, &runtime, |p| p.exists(), allowed().contains(id), gui, Some(&bus).filter(|b| b.exists()).map(PathBuf::as_path), &wayland);
     let mut args = args;
     let mut satellite = None;
-    if gui && TOUCH_VIA_X11.contains(&id.as_str()) {
+    if gui && (TOUCH_VIA_X11.contains(&id.as_str()) || needs_x11(&home, id)) {
         if let Some((display, child)) = x_server() {
             let socket = format!("/tmp/.X11-unix/X{}", display.trim_start_matches(':'));
             args.extend(["--ro-bind".into(), socket.clone(), socket, "--setenv".into(), "DISPLAY".into(), display, "--unsetenv".into(), "WAYLAND_DISPLAY".into()]);
@@ -260,6 +262,12 @@ fn tidy() {
             keep.insert(p.clone());
         }
     }
+    // which caged apps get XWayland: their toolkit, as uke-sentuh sees it (GPUI, GLFW)
+    let x11: Vec<String> = list.iter().map(|a| &a.0).filter(|id| {
+        let folder = if appimage(&home(), id).is_some() { home().join(".local/share/aocstore/isi").join(id.as_str()) } else { home().join(".local/share/rustyard/apps").join(id.as_str()) };
+        out("uke-sentuh", &["jenis", &folder.to_string_lossy()]).split('\t').nth(1) == Some("x11")
+    }).cloned().collect();
+    let _ = fs::write(home().join(".local/share/aocstore/x11"), x11.join("\n"));
     for e in fs::read_dir(home().join(".local/share/aocstore/isi")).into_iter().flatten().flatten() { if !list.iter().any(|a| *a.0 == *e.file_name().to_string_lossy()) { let _ = fs::remove_dir_all(e.path()); } }
     for e in fs::read_dir(&dir).into_iter().flatten().flatten() { if !keep.contains(&*e.file_name().to_string_lossy()) { let _ = fs::remove_file(e.path()); } }
     for e in fs::read_dir(apps).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "desktop")) {

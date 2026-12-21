@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Start an app through XWayland, where a finger works as a mouse. For toolkits that ignore touch on
+# Wayland (see uke-sentuh). In Hyprland's light mode there is no XWayland, so one is started for this app alone.
+set -u
+export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb SDL_VIDEODRIVER=x11 WINIT_UNIX_BACKEND=x11 ELECTRON_OZONE_PLATFORM_HINT=x11 KITTY_DISABLE_WAYLAND=1
+unset WAYLAND_DISPLAY
+satellite=
+if [[ -z ${DISPLAY:-} || ! -S /tmp/.X11-unix/X${DISPLAY#:} ]]; then
+    for n in {10..39}; do [[ -e /tmp/.X11-unix/X$n ]] || break; done
+    xwayland-satellite ":$n" > /dev/null 2>&1 & satellite=$!
+    for _ in {1..300}; do [[ -S /tmp/.X11-unix/X$n ]] && break; sleep 0.01; done
+    export DISPLAY=":$n"
+fi
+if [[ -z $satellite ]]; then exec "$@"; fi
+"$@"; code=$?
+kill "$satellite" 2> /dev/null
+exit $code

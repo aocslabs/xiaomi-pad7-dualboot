@@ -1,0 +1,10 @@
+[Unit]
+Description=Start apps without touch support through XWayland
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/uke-sentuh scan
+Nice=10
+
+[Install]
+WantedBy=default.target

@@ -130,17 +130,17 @@ fn set_blur(b: &Blur) -> Result<(), String> {
 // --- the window
 
 #[derive(Clone, Copy, PartialEq)]
-enum Page { Wifi, Bluetooth, Sound, Screen, Power, Look, Keyboard, Language, About, All }
-const PAGES: [(Page, &str, &str); 10] = [(Page::Wifi, "📶", "Wi-Fi"), (Page::Bluetooth, "🔗", "Bluetooth"), (Page::Sound, "🔊", "Suara"), (Page::Screen, "🖥", "Layar"), (Page::Power, "🔋", "Baterai"), (Page::Look, "🖼", "Tampilan"), (Page::Keyboard, "🖮", "Keyboard"), (Page::Language, "🌐", "Bahasa"), (Page::About, "ℹ", "Tentang"), (Page::All, "⚙", "Semua pengaturan")];
+enum Page { Wifi, Bluetooth, Sound, Screen, Power, Look, Keyboard, Touch, Language, About, All }
+const PAGES: [(Page, &str, &str); 11] = [(Page::Wifi, "📶", "Wi-Fi"), (Page::Bluetooth, "🔗", "Bluetooth"), (Page::Sound, "🔊", "Suara"), (Page::Screen, "🖥", "Layar"), (Page::Power, "🔋", "Baterai"), (Page::Look, "🖼", "Tampilan"), (Page::Keyboard, "🖮", "Keyboard"), (Page::Touch, "👆", "Sentuh"), (Page::Language, "🌐", "Bahasa"), (Page::About, "ℹ", "Tentang"), (Page::All, "⚙", "Semua pengaturan")];
 
 enum News {
-    Wifi(bool, Vec<Net>), Bluetooth(bool, Vec<Device>), Sound([(f32, bool); 2]), Screen(Option<Screen>, f32), Power(String, Vec<String>, String), Look(Vec<String>), Windows(String, Blur, Vec<(String, String)>), About(Vec<(String, String)>, (f32, f32)), All(Vec<(String, String)>),
+    Wifi(bool, Vec<Net>), Bluetooth(bool, Vec<Device>), Sound([(f32, bool); 2]), Screen(Option<Screen>, f32), Power(String, Vec<String>, String), Look(Vec<String>), Touch(Vec<(String, bool, String)>), Windows(String, Blur, Vec<(String, String)>), About(Vec<(String, String)>, (f32, f32)), All(Vec<(String, String)>),
     Done(Page, Result<(), String>),
 }
 struct App {
     page: Page, tx: mpsc::Sender<News>, rx: mpsc::Receiver<News>, busy: Option<&'static str>, note: Option<String>, loaded: Option<Instant>, slid: Instant,
     wifi: (bool, Vec<Net>), join: Option<String>, password: String, reveal: bool, bluetooth: (bool, Vec<Device>), sound: [(f32, bool); 2], screen: Option<Screen>, bright: f32,
-    power: (String, Vec<String>, String), walls: Vec<String>, buttons: String, blur: Blur, apps: Vec<(String, String)>, about: (Vec<(String, String)>, (f32, f32)), all: Vec<(String, String)>, search: String, pics: Pictures, hand: Hand, board: papan::Setup, trial: String, blurred: Option<((u32, String), egui::TextureHandle)>,
+    power: (String, Vec<String>, String), walls: Vec<String>, sentuh: Vec<(String, bool, String)>, buttons: String, blur: Blur, apps: Vec<(String, String)>, about: (Vec<(String, String)>, (f32, f32)), all: Vec<(String, String)>, search: String, pics: Pictures, hand: Hand, board: papan::Setup, trial: String, blurred: Option<((u32, String), egui::TextureHandle)>,
 }
 
 impl App {
@@ -149,7 +149,7 @@ impl App {
         let (tx, rx) = mpsc::channel();
         let wanted = std::env::args().nth(1).unwrap_or_default();
         let page = PAGES.iter().find(|p| p.2.to_lowercase() == wanted).map_or(Page::Wifi, |p| p.0);
-        let mut a = App { page, tx, rx, busy: None, note: None, loaded: None, slid: Instant::now(), wifi: (true, vec![]), join: None, password: String::new(), reveal: false, bluetooth: (true, vec![]), sound: [(0., false); 2], screen: None, bright: 0.5, power: Default::default(), walls: vec![], buttons: String::new(), blur: Blur::default(), apps: vec![], about: Default::default(), all: vec![], search: String::new(), pics: Pictures::new(&cc.egui_ctx), hand: Hand::default(), board: Default::default(), trial: String::new(), blurred: None };
+        let mut a = App { page, tx, rx, busy: None, note: None, loaded: None, slid: Instant::now(), wifi: (true, vec![]), join: None, password: String::new(), reveal: false, bluetooth: (true, vec![]), sound: [(0., false); 2], screen: None, bright: 0.5, power: Default::default(), walls: vec![], sentuh: vec![], buttons: String::new(), blur: Blur::default(), apps: vec![], about: Default::default(), all: vec![], search: String::new(), pics: Pictures::new(&cc.egui_ctx), hand: Hand::default(), board: Default::default(), trial: String::new(), blurred: None };
         a.load(&cc.egui_ctx);
         a
     }
@@ -194,6 +194,7 @@ impl App {
             }
             Page::Keyboard => self.board = papan::Setup::parse(&std::fs::read_to_string(own("keyboard")).unwrap_or_default()),
             Page::Language => {}
+            Page::Touch => self.work(ctx, || News::Touch(out("uke-sentuh", &["daftar", "--tsv"]).lines().filter_map(|l| { let v: Vec<&str> = l.split('\t').collect(); (v.len() == 4).then(|| (v[0].to_string(), v[1] == "x11", v[3].to_string())) }).collect())),
             Page::About => self.work(ctx, || {
                 let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
                 let name = os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("").trim_matches('"').to_string();
@@ -210,7 +211,7 @@ impl App {
         while let Ok(n) = self.rx.try_recv() {
             match n {
                 News::Wifi(on, v) => self.wifi = (on, v), News::Bluetooth(on, v) => self.bluetooth = (on, v), News::Sound(v) => self.sound = v,
-                News::Screen(s, b) => { self.screen = s; self.bright = b } News::Power(a, b, c) => self.power = (a, b, c), News::Look(v) => self.walls = v, News::Windows(b, l, a) => (self.buttons, self.blur, self.apps) = (b, l, a), News::About(a, m) => self.about = (a, m), News::All(v) => self.all = v,
+                News::Screen(s, b) => { self.screen = s; self.bright = b } News::Power(a, b, c) => self.power = (a, b, c), News::Look(v) => self.walls = v, News::Touch(v) => self.sentuh = v, News::Windows(b, l, a) => (self.buttons, self.blur, self.apps) = (b, l, a), News::About(a, m) => self.about = (a, m), News::All(v) => self.all = v,
                 News::Done(page, r) => {
                     self.busy = None;
                     match r { Ok(()) => { self.join = None; self.password.clear() } Err(e) => self.note = Some(e) }
@@ -423,6 +424,20 @@ impl App {
             self.change(&ctx, t("Mengatur keyboard"), move || { std::fs::create_dir_all(own("")).and_then(|_| std::fs::write(own("keyboard"), text)).map_err(|e| e.to_string())?; let _ = attempt("uke-keyboard", &["muat"], None); Ok(()) });
         }
     }
+    /// Apps whose toolkit ignores a finger on Wayland are started through XWayland, where it becomes a mouse.
+    fn touch(&mut self, ui: &mut Ui) {
+        ui.label(RichText::new(t("Setiap aplikasi diperiksa saat terpasang, dari mana pun asalnya. Yang toolkit-nya tidak menanggapi jari di Wayland (GPUI, GLFW) dibuka lewat XWayland: ketukan menjadi klik. Ubah di sini kalau ada yang keliru.")).color(DIM).size(14.));
+        let mut flip = None;
+        card(ui, |ui| ui.vertical(|ui| for (i, (_, x11, label)) in self.sentuh.iter().enumerate() {
+            if row(ui, label, if *x11 { t("lewat XWayland") } else { "" }, *x11) { flip = Some(i) }
+        }));
+        if let Some(i) = flip {
+            let (id, on) = (self.sentuh[i].0.clone(), !self.sentuh[i].1);
+            self.sentuh[i].1 = on;
+            let ctx = ui.ctx().clone();
+            self.change(&ctx, t("Mengatur sentuh"), move || attempt("uke-sentuh", &[if on { "pakai" } else { "lepas" }, &id], None));
+        }
+    }
     fn language(&mut self, ui: &mut Ui) {
         let now = std::fs::read_to_string(own("bahasa")).unwrap_or_default().trim().to_string();
         let mut set = None;
@@ -473,7 +488,7 @@ impl eframe::App for App {
             if let Some(n) = &self.note { ui.label(RichText::new(fill(t("Tidak berhasil: {}"), &[n])).color(Color32::from_rgb(255, 140, 160))); }
             egui::ScrollArea::vertical().id_salt(self.page as u8).auto_shrink(false).show(ui, |ui| match self.page {
                 Page::Wifi => self.wifi(ui), Page::Bluetooth => self.bluetooth(ui), Page::Sound => self.sound(ui), Page::Screen => self.screen(ui),
-                Page::Power => self.power(ui), Page::Look => self.look(ui), Page::Keyboard => self.keyboard(ui), Page::Language => self.language(ui), Page::About => self.about(ui), Page::All => self.all(ui),
+                Page::Power => self.power(ui), Page::Look => self.look(ui), Page::Keyboard => self.keyboard(ui), Page::Touch => self.touch(ui), Page::Language => self.language(ui), Page::About => self.about(ui), Page::All => self.all(ui),
             });
         });
     }

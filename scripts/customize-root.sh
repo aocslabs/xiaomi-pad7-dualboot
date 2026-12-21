@@ -88,6 +88,11 @@ install -m644 "$kit"/branding/splash/*.png "$root/usr/share/plymouth/themes/sene
 install -m644 "$kit/branding/os-release" "$share/os-release"; install -Dm644 -t "$share/splash" "$kit"/branding/splash/*.png
 in_root dnf -y install libdnf5-plugin-actions
 install -Dm755 "$kit/scripts/uke-pulihkan" "$root/usr/local/sbin/uke-pulihkan"
+# Every app usable with a finger: apps whose toolkit ignores touch on Wayland start through XWayland
+install -Dm755 -t "$root/usr/local/bin" "$kit/sentuh/uke-sentuh" "$kit/sentuh/uke-x11"
+install -Dm644 -t "$root/etc/systemd/user" "$kit/sentuh/uke-sentuh.path" "$kit/sentuh/uke-sentuh.service"
+in_root systemctl --global enable uke-sentuh.path uke-sentuh.service
+in_root dnf -y install xwayland-satellite
 install -Dm644 "$kit/scripts/aocsyslabs.actions" "$root/etc/dnf/libdnf5-plugins/actions.d/aocsyslabs.actions"
 
 if [[ $edition == aocsyslabs ]]; then
@@ -154,5 +159,6 @@ rm -rf "$root"/var/cache/uke-speaker-runtime/* "$root"/usr/lib/firmware/*/qcom/u
 # and versions only move when the user asks.
 for u in uke-userdata-stage uke-userdata-accept uke-userdata-fallback; do ln -sfn /dev/null "$root/etc/systemd/system/$u.service"; done
 for u in dnf-automatic.timer dnf5-automatic.timer packagekit-offline-update.service; do ln -sfn /dev/null "$root/etc/systemd/system/$u"; done
+in_root /usr/local/bin/uke-sentuh scan --sistem
 in_root dnf clean all > /dev/null; rm -f "$root/root/.bash_history" "$root"/var/log/dnf5.log*
 echo "customized"
