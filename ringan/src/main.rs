@@ -23,7 +23,7 @@ use system::{ask, output, run};
 use view::{view, Hit, State};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind { Wall, Clock, Bar, Dock, Menu, Panel }
+pub enum Kind { Wall, Clock, Bar, Dock, Menu, Panel, Handle }
 #[derive(Clone, PartialEq, Debug)]
 pub enum Act { Menu, Panel, Keys, Dismiss, Close, Minimize, Maximize, Restore(String), Space(i32), Run(String), Page(usize), Volume, Bright, Wifi, Bluetooth, Full, Exit, Reboot, Off }
 
@@ -50,6 +50,8 @@ impl Shell {
             Kind::Dock => (Layer::Bottom, Anchor::BOTTOM, (472, 88), (0, 0, 12, 0), -1),
             Kind::Menu => (Layer::Top, Anchor::empty(), (1020, 660), (0, 0, 0, 0), 0),
             Kind::Panel => (Layer::Top, Anchor::TOP | Anchor::RIGHT, (400, 344), (8, 8, 0, 0), 0),
+            // above a fullscreen app, which hides the bar: the way back
+            Kind::Handle => (Layer::Overlay, Anchor::TOP, (132, 30), (0, 0, 0, 0), -1),
         };
         let surface = self.compositor.create_surface(&self.qh);
         let l = self.layers.create_layer_surface(&self.qh, surface, layer, Some(format!("uke-{kind:?}").to_lowercase()), None);
@@ -149,7 +151,11 @@ impl Shell {
         s.spaces = system::workspace_ids(&ask("workspaces"));
         s.space = system::workspace_ids(&ask("activeworkspace")).first().copied().unwrap_or(1);
         s.small = system::minimized(&ask("clients"));
-        s.title = ask("activewindow").lines().find_map(|l| l.trim().strip_prefix("title: ").map(String::from)).unwrap_or_default();
+        let active = ask("activewindow");
+        s.title = active.lines().find_map(|l| l.trim().strip_prefix("title: ").map(String::from)).unwrap_or_default();
+        // 2 is real fullscreen; 1, maximized, keeps the bar
+        let full = active.lines().any(|l| l.trim() == "fullscreen: 2");
+        if full { self.open(Kind::Handle) } else { self.close(Kind::Handle) }
         self.draw()
     }
 
@@ -162,8 +168,8 @@ impl Shell {
             Act::Dismiss => { self.close(Kind::Menu); self.close(Kind::Panel) }
             Act::Close => { ask("dispatch hl.dsp.window.close()"); }
             Act::Minimize => { ask("dispatch hl.dsp.window.move({ workspace = \"special:kecil\", follow = false })"); self.windows() }
-            // "maximized" and not real fullscreen, so the bar with its way back stays on screen
-            Act::Maximize => { ask("dispatch hl.dsp.window.fullscreen({ mode = \"maximized\" })"); }
+            // Real fullscreen covers the bar too; the handle at the top edge, or this again, brings it back.
+            Act::Maximize => { ask("dispatch hl.dsp.window.fullscreen({ mode = \"fullscreen\" })"); self.windows() }
             Act::Restore(address) => { ask(&format!("dispatch hl.dsp.window.move({{ workspace = {}, window = \"address:{address}\" }})", self.state.space)); self.windows() }
             Act::Space(n) => { ask(&format!("dispatch hl.dsp.focus({{ workspace = {n} }})")); }
             Act::Run(cmd) => { self.close(Kind::Menu); run(&cmd) }
@@ -319,7 +325,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let n = (&**sock).read(&mut buf)?;
             if n == 0 { s.quit = true; return Ok(PostAction::Remove) } // the compositor is gone
             let text = String::from_utf8_lossy(&buf[..n]);
-            if ["activewindow>>", "workspace", "windowtitle>>", "closewindow>>", "movewindow>>"].iter().any(|k| text.contains(k)) { s.windows() }
+            if ["activewindow>>", "workspace", "windowtitle>>", "closewindow>>", "movewindow>>", "fullscreen>>"].iter().any(|k| text.contains(k)) { s.windows() }
             Ok(PostAction::Continue)
         }).map_err(|e| e.error)?;
     }

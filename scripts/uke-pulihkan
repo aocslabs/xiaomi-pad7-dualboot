@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# After every dnf transaction: put back what Fedora or uke-linux packages may overwrite.
+# Called by the dnf actions plugin (/etc/dnf/libdnf5-plugins/actions.d/aocsyslabs.actions), and safe to run by hand.
+# Only files that really differ are touched; it never removes anything.
+set -u
+share=/usr/share/aocsyslabs
+log() { echo "uke-pulihkan: $*"; logger -t uke-pulihkan "$*" 2> /dev/null || true; }
+same() { cmp -s "$1" "$2"; }
+
+# The system's name (fedora-release-common owns /etc/os-release and brings Fedora's back)
+if [[ -f $share/os-release ]] && ! same "$share/os-release" /etc/os-release; then
+    rm -f /etc/os-release && install -m644 "$share/os-release" /etc/os-release && log "os-release put back"
+fi
+
+# The boot splash: uke-linux's theme files under our logo
+for f in "$share"/splash/*.png; do
+    [[ -e $f ]] || continue
+    t=/usr/share/plymouth/themes/senemos-uke/${f##*/}
+    if [[ -e ${t%/*} ]] && ! same "$f" "$t"; then install -m644 "$f" "$t" && log "boot splash ${f##*/} put back"; fi
+done
+
+# Firmware: copied once from this tablet's own Android partitions. A new uke-firmware package
+# writes its own copies over them, so they are copied again from the tablet.
+# The package is named after the ROM it comes from (uke-firmware-303040), so ask who owns a file it ships.
+stamp=/var/lib/uke-firmware/imported version=$(rpm -qf --qf '%{NAME}-%{VERSION}-%{RELEASE}' /usr/lib/firmware/adsp.mdt 2> /dev/null || true)
+# The first time, the copy on disk was made against the package installed now.
+if [[ -e $stamp && -n $version ]] && ! grep -q "^package " $stamp; then echo "package $version" >> $stamp; fi
+if [[ -e $stamp && -n $version ]] && ! grep -qx "package $version" $stamp; then
+    if /usr/local/sbin/uke-firmware-import; then echo "package $version" >> $stamp; log "firmware copied again from this tablet after $version"
+    else log "firmware could not be copied again; the files of the package stay in use"; fi
+fi
+exit 0

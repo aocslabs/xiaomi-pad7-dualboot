@@ -184,6 +184,11 @@ pub fn view(kind: Kind, w: f32, h: f32, s: &State, logo: &str) -> (String, Vec<H
                 p.hit(x - 13., h - 44., 26., 44., Act::Page(i));
             }
         }
+        Kind::Handle => {
+            p.rect(0., 0., w, h - 6., (h - 6.) / 2., "#2A1840");
+            p.text(w / 2., h / 2. + 1., 13., 700, "middle", FG, if s.english { "Exit full screen" } else { "Keluar layar penuh" });
+            p.hit(0., 0., w, h, Act::Maximize);
+        }
         Kind::Panel => {
             p.card(0., 0., w, h, 28.);
             let (x, iw) = (20., w - 40.);
@@ -217,7 +222,7 @@ mod tests {
     fn surfaces() {
         let mut s = State { title: "<b>&\"x".into(), small: vec![("0x1".into(), "<&".into()); 9], spaces: vec![1, 2], space: 2, battery: Some((7, false)), memory: (1., 7.), armed: Some(Act::Off), ..Default::default() };
         s.apps = (0..50).map(|i| App { name: format!("App <{i}>"), exec: "x".into(), icon: None }).collect();
-        for (kind, w, h) in [(Kind::Wall, 1600., 1068.), (Kind::Clock, 300., 140.), (Kind::Bar, 1584., 46.), (Kind::Bar, 1052., 46.), (Kind::Dock, 472., 88.), (Kind::Menu, 1020., 660.), (Kind::Panel, 400., 344.)] {
+        for (kind, w, h) in [(Kind::Wall, 1600., 1068.), (Kind::Clock, 300., 140.), (Kind::Bar, 1584., 46.), (Kind::Bar, 1052., 46.), (Kind::Dock, 472., 88.), (Kind::Handle, 132., 30.), (Kind::Menu, 1020., 660.), (Kind::Panel, 400., 344.)] {
             {
                 let (svg, hits, _) = view(kind, w, h, &s, "/none.svg");
                 resvg::usvg::Tree::from_str(&svg, &Default::default()).unwrap_or_else(|e| panic!("{kind:?}: {e}"));

@@ -84,6 +84,11 @@ rm -f "$root/etc/os-release"; install -m644 "$kit/branding/os-release" "$root/et
 install -Dm644 "$kit/branding/fastfetch.jsonc" "$root/etc/xdg/fastfetch/config.jsonc"
 install -Dm644 "$kit/branding/logo.svg" "$root/usr/share/icons/hicolor/scalable/apps/aocsyslabs.svg"
 install -m644 "$kit"/branding/splash/*.png "$root/usr/share/plymouth/themes/senemos-uke/"
+# Kept here as well, so that uke-pulihkan can put them back after every dnf transaction
+install -m644 "$kit/branding/os-release" "$share/os-release"; install -Dm644 -t "$share/splash" "$kit"/branding/splash/*.png
+in_root dnf -y install libdnf5-plugin-actions
+install -Dm755 "$kit/scripts/uke-pulihkan" "$root/usr/local/sbin/uke-pulihkan"
+install -Dm644 "$kit/scripts/aocsyslabs.actions" "$root/etc/dnf/libdnf5-plugins/actions.d/aocsyslabs.actions"
 
 if [[ $edition == aocsyslabs ]]; then
 # KDE theme and memory settings; each user applies the look once with uke-kde-rice, which the first KDE login runs.

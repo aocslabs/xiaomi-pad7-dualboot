@@ -52,7 +52,7 @@ script() { qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evalua
 script 'panels().forEach(function (p) { p.remove(); }); desktops().forEach(function (d) { d.widgets().forEach(function (w) { w.remove(); }); });'
 sleep 1
 script '
-var top = new Panel; top.location = "top"; top.height = 46; top.floating = true;
+var top = new Panel; top.location = "top"; top.height = 46; top.floating = true; top.hiding = "dodgewindows"; // a maximised app covers it; a swipe from the top edge brings it back
 var menu = top.addWidget("org.kde.plasma.kickoff"); menu.currentConfigGroup = ["General"]; menu.writeConfig("icon", "aocsyslabs-menu");
 top.addWidget("org.kde.plasma.panelspacer");
 var clock = top.addWidget("org.kde.plasma.digitalclock"); clock.currentConfigGroup = ["Appearance"];
